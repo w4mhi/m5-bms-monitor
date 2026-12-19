@@ -1,0 +1,15 @@
+.pio/
+.vscode/
+firmware-backup/
+tools/batteries.json
+__pycache__/
+.venv/
+
+# Copied off the SD card: never commit (WiFi and MQTT passwords, battery logs)
+config.ini
+config.bak
+logs/
+*.csv
+# History backups and macOS clutter
+*.bundle
+.DS_Store
