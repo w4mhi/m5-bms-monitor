@@ -71,6 +71,11 @@ class Ui {
   int top_ = kTop;     // first content row of the active theme
   int bottom_ = 240;   // content ends above this row
 
+  const char* const* sideLabels_ = nullptr;  // the button strip on the panel (drawSideButtons); nullptr = none drawn
+  ThemeId sideTheme_ = ThemeId::Hud;
+
+  void push();                             // the sprite to the panel, at board::screenMap()
+  void drawSideButtons(const Model& m);  // the buttons A, B, C where the board has none (board::drawsButtons)
   const ThemeRenderer& renderer(ThemeId id) const;
   void addHit(int x, int y, int w, int h, Action a, int arg = 0);
   void button(int x, int y, int w, int h, const char* label, Action a, int arg = 0);  // in pal_->button

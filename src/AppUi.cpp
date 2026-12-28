@@ -4,6 +4,7 @@
 #include "core/DemoData.h"
 #include "core/ViewMath.h"
 #include "hw/BmsScanner.h"
+#include "hw/Board.h"
 #include "hw/TimeSync.h"
 
 namespace bms {
@@ -67,8 +68,9 @@ void App::handleInput() {
   }
   if (M5.Touch.getCount() > 0) {
     const auto& t = M5.Touch.getDetail();
-    if (t.wasClicked() && t.y < M5.Display.height()) {
-      const ui::Hit hit = ui_.hitAt(t.x, t.y);
+    const ScreenMap map = board::screenMap();
+    if (t.wasClicked() && map.contains(t.x, t.y)) {
+      const ui::Hit hit = ui_.hitAt(map.toPictureX(t.x), map.toPictureY(t.y));
       handleAction(hit.action, hit.arg);
     }
   }

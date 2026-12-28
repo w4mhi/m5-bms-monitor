@@ -2,6 +2,7 @@
 #include <M5Unified.h>
 #include <esp_sleep.h>
 #include <algorithm>
+#include "hw/Board.h"
 
 namespace bms {
 
@@ -20,15 +21,7 @@ bool PowerManager::onUsb() const {
   const bool first = !usbRead_;
   usbRead_ = true;
   usbReadMs_ = now;
-  bool usb;
-  if (M5.Power.getType() == m5::Power_Class::pmic_axp192) {
-    // Core2 v1: USB feeds the AXP192's ACIN. Its VBUS pin sits on the internal 5 V bus, which the board's
-    // own boost drives on battery, so VBUS reads ~5 V either way (measured: ACIN 4.9 V/56 mA vs VBUS 5.07 V/0 mA).
-    usb = M5.Power.Axp192.getACINVoltage() > 4.0f;
-  } else {
-    // Other PMICs (e.g. Core2 v1.1 AXP2101): VBUS. Not verified on battery for the Core2 v1.1.
-    usb = M5.Power.getVBUSVoltage() > 4000;
-  }
+  const bool usb = board::readUsb();
   // Plugging in or unplugging counts as activity: the screen wakes and the idle-sleep countdown restarts,
   // so unplugging never puts the device straight to sleep.
   if (!first && usb != usb_) {
@@ -44,19 +37,7 @@ int PowerManager::batteryPct() const {
   if (pctRead_ && now - pctReadMs_ < 1000) return pct_;
   pctRead_ = true;
   pctReadMs_ = now;
-  if (M5.Power.getType() != m5::Power_Class::pmic_axp192) {
-    // Other PMICs (e.g. Core2 v1.1 AXP2101): the chip's own fuel-gauge level, one I2C read. M5Unified's AXP2101 read
-    // gives 0 on an I2C error, so a failed read shows 0 % (not "--"); anything outside 0..100 is unknown.
-    // Not verified on AXP2101.
-    const int level = M5.Power.getBatteryLevel();
-    pct_ = level >= 0 && level <= 100 ? level : -1;
-    return pct_;
-  }
-  // The AXP192 read zero-fills on an I2C error: a battery below 2.5 V is a failed read, not an empty cell.
-  // The level comes from the same reading, linear from 3.30 V = 0 % to 4.10 V = 100 % (M5Unified's AXP192 formula).
-  const int mv = M5.Power.getBatteryVoltage();
-  if (mv < 2500) pct_ = -1;
-  else pct_ = std::max(0, std::min(100, (mv - 3300) * 100 / 800));
+  pct_ = board::readBatteryPct();
   return pct_;
 }
 

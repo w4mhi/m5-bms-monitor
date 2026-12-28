@@ -1,0 +1,63 @@
+#include "hw/Board.h"
+#include <M5Unified.h>
+#include <SD.h>
+#include <SPI.h>
+#include <algorithm>
+
+namespace bms::board {
+
+void begin() {
+  Serial.begin(115200);  // M5.begin() leaves Serial uninitialised in this setup (verified on device)
+  auto cfg = M5.config();
+  M5.begin(cfg);
+}
+
+ScreenMap screenMap() { return {}; }
+
+bool drawsButtons() { return false; }
+
+bool mountSd() { return SD.begin(GPIO_NUM_4, SPI, 25000000); }
+
+bool readUsb() {
+  if (M5.Power.getType() == m5::Power_Class::pmic_axp192) {
+    // Core2 v1: USB feeds the AXP192's ACIN. Its VBUS pin sits on the internal 5 V bus, which the board's
+    // own boost drives on battery, so VBUS reads ~5 V either way (measured: ACIN 4.9 V/56 mA vs VBUS 5.07 V/0 mA).
+    return M5.Power.Axp192.getACINVoltage() > 4.0f;
+  }
+  // Other PMICs (e.g. Core2 v1.1 AXP2101): VBUS. Not verified on battery for the Core2 v1.1.
+  return M5.Power.getVBUSVoltage() > 4000;
+}
+
+int readBatteryPct() {
+  if (M5.Power.getType() != m5::Power_Class::pmic_axp192) {
+    // Other PMICs (e.g. Core2 v1.1 AXP2101): the chip's own fuel-gauge level, one I2C read. M5Unified's AXP2101 read
+    // gives 0 on an I2C error, so a failed read shows 0 % (not "--"); anything outside 0..100 is unknown.
+    // Not verified on AXP2101.
+    const int level = M5.Power.getBatteryLevel();
+    return level >= 0 && level <= 100 ? level : -1;
+  }
+  // The AXP192 read zero-fills on an I2C error: a battery below 2.5 V is a failed read, not an empty cell.
+  // The level comes from the same reading, linear from 3.30 V = 0 % to 4.10 V = 100 % (M5Unified's AXP192 formula).
+  const int mv = M5.Power.getBatteryVoltage();
+  if (mv < 2500) return -1;
+  return std::max(0, std::min(100, (mv - 3300) * 100 / 800));
+}
+
+void printPower() {
+  auto& p = M5.Power;
+  if (p.getType() == m5::Power_Class::pmic_axp192) {
+    Serial.printf("axp192  acin %d %.0f mV %.0f mA  vbus %d %.0f mV %.0f mA\n", p.Axp192.isACIN(),
+                  p.Axp192.getACINVoltage() * 1000, p.Axp192.getACINCurrent(), p.Axp192.isVBUS(),
+                  p.Axp192.getVBUSVoltage() * 1000, p.Axp192.getVBUSCurrent());
+  } else if (p.getType() == m5::Power_Class::pmic_axp2101) {
+    Serial.printf("axp2101  vbus %d %.0f mV\n", p.Axp2101.isVBUS(), p.Axp2101.getVBUSVoltage() * 1000);
+    if (p.Ina3221[0].isEnabled()) {
+      int32_t sh0 = 0, sh1 = 0;
+      p.Ina3221[0].getShuntMilliVoltage(0, &sh0);
+      p.Ina3221[0].getShuntMilliVoltage(1, &sh1);
+      Serial.printf("ina3221  shunt0 %ld  shunt1 %ld\n", static_cast<long>(sh0), static_cast<long>(sh1));
+    }
+  }
+}
+
+}  // namespace bms::board

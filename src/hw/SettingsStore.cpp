@@ -1,8 +1,8 @@
 #include "SettingsStore.h"
 #include <Preferences.h>
 #include <SD.h>
-#include <SPI.h>
 #include "core/ConfigSource.h"
+#include "hw/Board.h"
 
 namespace bms {
 namespace {
@@ -70,7 +70,7 @@ void SettingsStore::begin() {
 bool SettingsStore::ensureSd(bool forceRemount) {
   if (sd_ && !forceRemount && SD.cardType() != CARD_NONE) return true;
   SD.end();
-  sd_ = SD.begin(GPIO_NUM_4, SPI, 25000000);
+  sd_ = board::mountSd();
   if (sd_) {
     cardLoaded_ = false;  // a (re)mounted card may have been edited elsewhere: the next write keeps config.bak
     if (!SD.exists(kSdDir)) SD.mkdir(kSdDir);

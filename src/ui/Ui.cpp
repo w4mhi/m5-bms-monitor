@@ -1,10 +1,12 @@
 #include "ui/Ui.h"
 #include <M5Unified.h>
 #include <Arduino.h>
+#include <algorithm>
 #include <cstdarg>
 #include <cstdio>
 #include "core/TextFormat.h"
 #include "core/ViewMath.h"
+#include "hw/Board.h"
 #include "ui/Hud.h"
 #include "ui/Neon.h"
 #include "ui/Splash.h"
@@ -71,10 +73,10 @@ void Ui::begin() {
   canvas_ = new M5Canvas(&M5.Display);
   canvas_->setColorDepth(16);
   canvas_->setPsram(true);
-  bool ok = canvas_->createSprite(M5.Display.width(), M5.Display.height()) != nullptr;
+  bool ok = canvas_->createSprite(ScreenMap::kWidth, ScreenMap::kHeight) != nullptr;
   if (!ok) {
     canvas_->setPsram(false);
-    ok = canvas_->createSprite(M5.Display.width(), M5.Display.height()) != nullptr;
+    ok = canvas_->createSprite(ScreenMap::kWidth, ScreenMap::kHeight) != nullptr;
   }
   if (ok) {
     gfx_ = canvas_;
@@ -117,8 +119,9 @@ void Ui::render(const Model& m) {
       case Screen::Alerts: drawAlerts(m); break;
     }
   }
-  t.drawButtonBar(c, m);
-  if (canvas_) canvas_->pushSprite(0, 0);
+  if (board::drawsButtons()) drawSideButtons(m);
+  else t.drawButtonBar(c, m);
+  push();
 }
 
 bool Ui::renderPulse(const Model& m) {
@@ -126,8 +129,9 @@ bool Ui::renderPulse(const Model& m) {
   pulseRenderer_->drawPulse(*canvas_, pulses_, m);
   // Push the cells only: pushSprite sends just what lies inside the display's clip rect (LGFXBase::pushImage).
   for (const PulseCell& p : pulses_) {
-    M5.Display.setClipRect(p.x, p.y, p.w, p.h);
-    canvas_->pushSprite(0, 0);
+    const ScreenMap map = board::screenMap();
+    M5.Display.setClipRect(map.x + p.x * map.scale, map.y + p.y * map.scale, p.w * map.scale, p.h * map.scale);
+    push();
   }
   M5.Display.clearClipRect();
   return true;
@@ -138,9 +142,83 @@ void Ui::showSplash(const std::string& status) {
   if (!splashLogoDrawn_) {  // once per boot: the PNG decode is the slow part; later steps repaint the status strip only
     splash::drawLogo(*gfx_);
     splashLogoDrawn_ = true;
+    if (board::drawsButtons()) {  // no buttons on the startup screen
+      M5.Display.fillRect(0, 0, board::screenMap().x, M5.Display.height(), TFT_BLACK);
+      sideLabels_ = nullptr;
+    }
   }
   splash::drawStatus(*gfx_, status);
-  if (canvas_) canvas_->pushSprite(0, 0);
+  push();
+}
+
+void Ui::push() {
+  if (!canvas_) return;
+  const ScreenMap map = board::screenMap();
+  if (map.scale == 1) {
+    canvas_->pushSprite(0, 0);
+    return;
+  }
+  // Whole-pixel scaling in bands: faster than pushRotateZoom, which samples every panel pixel.
+  constexpr int kBandRows = 8;
+  const int w = ScreenMap::kWidth * map.scale;
+  static std::vector<uint16_t> band;
+  band.resize(static_cast<size_t>(w) * map.scale * kBandRows);
+  const auto* src = static_cast<const uint16_t*>(canvas_->getBuffer());
+  int32_t cx, cy, cw, ch;  // renderPulse pushes only its clip rect: skip the bands outside it
+  M5.Display.getClipRect(&cx, &cy, &cw, &ch);
+  M5.Display.startWrite();
+  for (int y = 0; y < ScreenMap::kHeight; y += kBandRows) {
+    const int top = map.y + y * map.scale;
+    if (top >= cy + ch || top + kBandRows * map.scale <= cy) continue;
+    uint16_t* out = band.data();
+    for (int r = 0; r < kBandRows; r++) {
+      const uint16_t* in = src + (y + r) * ScreenMap::kWidth;
+      uint16_t* line = out;
+      for (int x = 0; x < ScreenMap::kWidth; x++)
+        for (int k = 0; k < map.scale; k++) *out++ = in[x];
+      for (int k = 1; k < map.scale; k++, out += w) std::copy(line, line + w, out);
+    }
+    M5.Display.pushImage(map.x, top, w, kBandRows * map.scale,
+                         reinterpret_cast<const lgfx::swap565_t*>(band.data()));  // sprites store swapped 565
+  }
+  M5.Display.endWrite();
+}
+
+void Ui::drawSideButtons(const Model& m) {
+  // The same labels as chrome::drawButtonBar.
+  static const char* const kSetup[3] = {"", "CLOSE", ""};
+  static const char* const kView[3] = {"PREV", "MODE", "NEXT"};
+  static const char* const kSettings[3] = {"BACK", "CLOSE", "NEXT"};
+  static const char* const kMenu[3] = {"BACK", "CLOSE", ""};
+  const char* const* labels = m.status.setup.mode != websetup::Mode::Off ? kSetup
+                              : m.screen == Screen::View               ? kView
+                              : m.screen == Screen::Settings           ? kSettings
+                                                                       : kMenu;
+  if (labels == sideLabels_ && m.theme == sideTheme_) return;  // they stay on the panel between frames
+  sideLabels_ = labels;
+  sideTheme_ = m.theme;
+  constexpr int kGap = 20;
+  auto& d = M5.Display;
+  const int w = board::screenMap().x, h = d.height() / 3;
+  d.startWrite();
+  d.fillRect(0, 0, w, d.height(), pal_->bg);
+  d.setFont(&fonts::FreeSansBold24pt7b);
+  d.setTextSize(1);
+  d.setTextDatum(middle_center);
+  for (int i = 0; i < 3; i++) {
+    if (!*labels[i]) continue;
+    const int y = i * h + kGap, bw = w - 2 * kGap, bh = h - 2 * kGap;
+    const uint16_t edge = pal_->squareButtons ? pal_->buttonEdge : pal_->button;
+    if (pal_->squareButtons) {
+      d.fillRect(kGap, y, bw, bh, pal_->button);
+      for (int t = 0; t < 3; t++) d.drawRect(kGap + t, y + t, bw - 2 * t, bh - 2 * t, edge);
+    } else {
+      d.fillRoundRect(kGap, y, bw, bh, 18, pal_->button);
+    }
+    d.setTextColor(i == 1 ? pal_->accent : pal_->text);
+    d.drawString(labels[i], w / 2, y + bh / 2);
+  }
+  d.endWrite();
 }
 
 Hit Ui::hitAt(int x, int y) const {
