@@ -40,7 +40,7 @@ struct MqttSettings {
   bool on_battery = false;
 };
 
-enum class ThemeId : uint8_t { Hud, Neon, Classic, Meter, Nixie, Matrix };  // Classic: Core2 only; from Meter on: Tab5 only
+enum class ThemeId : uint8_t { Hud, Neon, Classic, Meter, Nixie, Matrix };  // Classic: Core2 only
 enum class TempUnit : uint8_t { C, F };
 const char* themeName(ThemeId t);      // "hud", "neon", "classic", "meter", "nixie", "matrix"
 const char* themeLabel(ThemeId t);     // "HUD", "Neon", "Classic", "Meter", "Nixie", "Matrix"

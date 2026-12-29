@@ -1,12 +1,14 @@
 #include "ui/Ui.h"
 #include <M5Unified.h>
 #include <Arduino.h>
+#include <algorithm>
 #include <cstdarg>
 #include <cstdio>
 #include "core/TextFormat.h"
 #include "core/ViewMath.h"
 #include "ui/Hud.h"
 #include "ui/Neon.h"
+#include "ui/Retro.h"
 #include "ui/Splash.h"
 
 namespace bms::ui {
@@ -90,9 +92,9 @@ const ThemeRenderer& Ui::renderer(ThemeId id) const {
   switch (id) {
     case ThemeId::Classic: return classic_;
     case ThemeId::Neon: return neon::renderer();
-    case ThemeId::Meter:
-    case ThemeId::Nixie:
-    case ThemeId::Matrix:
+    case ThemeId::Meter: return retro::meterRenderer();
+    case ThemeId::Nixie: return retro::nixieRenderer();
+    case ThemeId::Matrix: return retro::matrixRenderer();
     case ThemeId::Hud: break;
   }
   return hud::renderer();
@@ -181,9 +183,13 @@ void Ui::stepperRow(int y, const char* label, const std::string& value, Action d
   c.setTextColor(pal_->text);
   c.setTextDatum(middle_left);
   c.drawString(label, 8, y + 15);
+  const int labelEnd = 8 + c.textWidth(label);
   c.setFont(pal_->labelBold);
   c.setTextDatum(middle_center);
-  c.drawString(value.c_str(), 160, y + 15);
+  std::string v = value;  // without its spaces where wide letters would run into the label or the buttons
+  const int half = c.textWidth(v.c_str()) / 2;
+  if (labelEnd + 6 > 160 - half || 160 + half > 202) v.erase(std::remove(v.begin(), v.end(), ' '), v.end());
+  c.drawString(v.c_str(), 160, y + 15);
   button(208, y, 50, h, "-", down, arg);
   button(264, y, 50, h, "+", up, arg);
 }

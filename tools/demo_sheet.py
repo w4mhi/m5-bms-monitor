@@ -20,7 +20,7 @@ without another restart.
                   `splash Joining WiFi`) are never on the sheet). The sheet is written only when all nine were
                   captured, and OUT may be left out when --only is given.
   --screens DIR   keep the individual PNGs (<shot>.png) in DIR instead of a temporary directory.
-  --theme A,B,..  draw the shots in hud, neon and/or classic (`demo theme NAME`, not saved on the device).
+  --theme A,B,..  draw the shots in hud, neon, classic, meter, nixie and/or matrix (`demo theme NAME`, not saved on the device).
                   With more than one theme, --screens is required, the PNGs go to DIR/<theme>/<shot>.png and
                   no sheet is laid out (lay each one out afterwards with --from DIR/<theme>).
   --from DIR      skip the capture and lay out the PNGs already in DIR (same file names as SHOTS).
@@ -60,7 +60,7 @@ MENU_SHOTS = [
     # Keep splash last: it holds the screen for 15 s (any `ui` or `demo` command, touch or button ends the hold).
     ("splash", ["splash Joining WiFi"], "Startup screen (held 15 s; any touch or button ends it)"),
 ]
-THEMES = ("hud", "neon", "classic")
+THEMES = ("hud", "neon", "classic", "meter", "nixie", "matrix")
 SECRET = re.compile(r"pass|pwd", re.IGNORECASE)  # never echo lines that may hold a password
 
 COLS, SCALE, GAP, CAPTION_H, TITLE_H = 3, 2, 24, 40, 70

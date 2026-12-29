@@ -8,6 +8,8 @@
 #include "core/WebSetup.h"
 #include "ui/Chrome.h"
 #include "ui/Ui.h"
+#include "ui/retro/Dots.h"
+#include "ui/retro/MeterFace.h"
 #include "ui/wide/Style.h"
 #include "ui/wide/splash_logo_wide.h"
 
@@ -148,7 +150,7 @@ Hit WideUi::hitAt(int x, int y) const {
 // --- Widgets -----------------------------------------------------------------------------------------------------
 
 int WideUi::textW(const Font& f, const std::string& s) {
-  if (f.dots) return dotTextW(f, s);
+  if (f.dots) return retro::dotTextW(f.dots, s);
   gfx_->setFont(f.font);
   gfx_->setTextSize(1);
   return gfx_->textWidth(s.c_str());
@@ -157,7 +159,7 @@ int WideUi::textW(const Font& f, const std::string& s) {
 int WideUi::text(const Font& f, const std::string& s, int x, int capTop, uint16_t col, int align) {
   const int w = textW(f, s);
   if (f.dots) {
-    dotText(f, s, x - (align == 1 ? w / 2 : align == 2 ? w : 0), capTop, col);
+    retro::dotText(*gfx_, f.dots, s, x - (align == 1 ? w / 2 : align == 2 ? w : 0), capTop, col);
     return w;
   }
   gfx_->setTextColor(col);  // no background colour: glyph edges blend with what is drawn already
@@ -287,7 +289,7 @@ void WideUi::cells(const BatteryView& b, const Model& m, int x, int y, int w, in
     if (bw < 20) continue;
     const float part = hi > lo ? std::max(0.0f, std::min(1.0f, static_cast<float>(mv - lo) / (hi - lo))) : 0;
     if (skin_->matrix) {
-      ledBar(bx, cy + 2, bw, 16, std::max(4, bw / 12), linkDown(b) ? 0 : part, out ? skin_->red : normal);
+      retro::ledBar(*gfx_, bx, cy + 2, bw, 16, std::max(4, bw / 12), linkDown(b) ? 0 : part, out ? skin_->red : normal, skin_->track);
       continue;
     }
     if (skin_->nixie) {
@@ -295,7 +297,7 @@ void WideUi::cells(const BatteryView& b, const Model& m, int x, int y, int w, in
       continue;
     }
     if (skin_->meter) {
-      meterBulbs(bx, cy + small().cap / 2, bw, part, linkDown(b) ? 0 : out ? 2 : 1);
+      retro::glassBulbs(*gfx_, bx, cy + small().cap / 2, bw, part, linkDown(b) ? 0 : out ? 2 : 1, skin_->card, 28);
       continue;
     }
     if (skin_->hud) {

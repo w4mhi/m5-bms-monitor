@@ -21,11 +21,15 @@ void Ui::drawSettings(const Model& m) {
     stepperRow(y, "Temperature", std::string(1, view::unitLetter(unitOf(m))), Action::ToggleTempUnit,
                Action::ToggleTempUnit);
     y += 38;
-    c.setFont(&fonts::Font2);
+    c.setFont(pal_->note);
     c.setTextColor(pal_->muted);
     c.setTextDatum(top_left);
-    c.drawString(fmt("Next reading %d:%02d   %s", m.status.nextPollS / 60, m.status.nextPollS % 60,
-                     m.ip.empty() ? "offline" : m.ip.c_str()).c_str(), 8, y);
+    const auto line = [&](const char* format) {
+      return fmt(format, m.status.nextPollS / 60, m.status.nextPollS % 60, m.ip.empty() ? "offline" : m.ip.c_str());
+    };
+    std::string note = line("Next reading %d:%02d   %s");
+    if (c.textWidth(note.c_str()) > 304) note = line("Next %d:%02d %s");
+    c.drawString(note.c_str(), 8, y);
     if (!pal_->squareButtons) button(216, y + 18, 100, 28, "More", Action::SettingsNextPage);  // HUD: NEXT on the bar
     return;
   }
@@ -37,7 +41,7 @@ void Ui::drawSettings(const Model& m) {
   button(110, y, 100, 32, "Alerts", Action::OpenAlerts);
   button(216, y, 100, 32, "Network", Action::StartPortal);
   y += 38;
-  c.setFont(&fonts::Font2);
+  c.setFont(pal_->note);
   c.setTextColor(pal_->muted);
   c.setTextDatum(top_left);
   c.drawString(fmt("v%s", FW_VERSION).c_str(), 8, y);

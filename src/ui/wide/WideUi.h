@@ -83,16 +83,13 @@ class WideUi {
   void drawSetup(const Model& m);
   // Meter (WideMeter.cpp)
   int spaced(const Font& f, const std::string& s, int x, int capTop, uint16_t col, int extra, int align);
-  void meterArc(int cx, int cy, float r0, float r1, float a0, float a1, uint16_t col, uint16_t face);
   uint16_t meterFace(int x, int y, int w, int h, bool dull);  // returns the face's colour
   void meterTick(int cx, int cy, float a, int r0, int r1, float halfWidth);
   void meterNeedle(int cx, int cy, int len, int hub, float a);
   void chargeDial(const BatteryView& b, const Model& m, int x, int y, int w, int h, int minor, int labels);
-  void meterLight(int x, int y, int w, int h, bool dull);
   void finishDial(const BatteryView& b, int x, int y, int w, int h, int lampX, int lampMid);
   void meterLamp(const BatteryView& b, int x, int mid);
   int drums(const Font& f, const std::string& s, int x, int y, int bw, int bh, bool dim, int align);
-  void meterBulbs(int x, int mid, int w, float part, int state);
   void bankStrip(const Model& m, int h);
   void meterPairOfCards(const Model& m);
   void meterGrid(const Model& m);
@@ -110,12 +107,8 @@ class WideUi {
   void nixieGrid(const Model& m);
   void nixiePanel(const BatteryView& b, const Model& m, int x0, int y, int w0, int h);
   // Matrix (WideMatrix.cpp)
-  int dotTextW(const Font& f, const std::string& s);
-  void dotText(const Font& f, const std::string& s, int x, int y, uint16_t col);
   uint16_t matrixColour(const BatteryView& b) const;
-  void ledPanel(char ch, int x, int y, int pitch, uint16_t col);
   void chargePanels(const BatteryView& b, int x, int y, int pitch);
-  void ledBar(int x, int y, int w, int h, int segs, float part, uint16_t col);
   void matrixPairOfCards(const Model& m);
   void matrixRows(const Model& m);
   void matrixPanel(const BatteryView& b, const Model& m, int x0, int y, int w0, int h);

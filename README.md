@@ -26,8 +26,7 @@ with the same names as the Core2's: it keeps its own tools in `~/.platformio-tab
 `src/hw/core2/` and `src/hw/tab5/`.
 
 - **Screen:** its own 1280x720 screens in the HUD, Neon, Meter, Nixie and Matrix themes (`src/ui/wide/`; `theme = classic` shows HUD).
-  Meter, old needle instruments, Nixie, glowing tubes, and Matrix, 5x7 LED dots, are the Tab5's only (the Core2 shows HUD). They are worked by
-  touch: the tab bar at the bottom replaces the Core2's buttons. Once a second only the header, the blinking marks and the charging cells are redrawn.
+  They are worked by touch: the tab bar at the bottom replaces the Core2's buttons. Once a second only the header, the blinking marks and the charging cells are redrawn.
 - **Power:** treated as always on USB. It does not sleep, show its own battery level or shut down on low battery yet.
 - **Bluetooth and WiFi** run on the Tab5's ESP32-C6. Its firmware should be ESP-Hosted 2.13.1: `experiments/tab5-ble`
   shows the version (`info`) and can update it (`c6update`; the steps are in its `src/main.cpp`).
@@ -137,22 +136,32 @@ The three buttons are labelled on the bar at the bottom of the HUD screen.
 - **No batteries paired:** the screen says `NO BATTERIES PAIRED` and `TAP TO PAIR`; tap the
   screen to open Pair.
 - **Settings:** page 1 has Interval, Brightness, Theme and Temperature; page 2 has MQTT, Alert
-  sound, Pair, Alerts and Network. Theme cycles HUD, Neon and Classic (see [Themes](#themes)).
+  sound, Pair, Alerts and Network. Theme steps through all six (see [Themes](#themes)).
   Temperature switches the screens between °C and °F. The log file, the MQTT messages and the limits in `config.ini` stay in °C.
 
 ## Themes
 
-On the Core2 (the Tab5 has [its own set](#tab5-themes)): three looks, one set of buttons and views. Pick one in Settings page 1 → Theme (each tap goes
-to the next: HUD → Neon → Classic), or set `theme = hud | neon | classic` under `[display]` in
+On the Core2 (the Tab5 has [its own set](#tab5-themes)): six looks, one set of buttons and views. Pick one in Settings page 1 → Theme (each tap goes
+to the next: HUD → Neon → Classic → Meter → Nixie → Matrix), or set `theme = hud | neon | classic | meter | nixie | matrix` under `[display]` in
 `config.ini`. The default is `hud`. `temp_unit = C | F` is in the same section.
 
 - **HUD:** the default; the header and battery states below describe it.
 - **Neon:** the same information in a synthwave look with smooth fonts.
 - **Classic:** the previous look. With one battery it opens on the battery detail screen.
+- **Meter:** old needle instruments with an amber bulb behind the dial, counter drums, and a row of small bulbs per cell. The
+  red zone of the dial ends at the "charge below" limit.
+- **Nixie:** glowing digits in glass tubes. The small tube shows + charging, - discharging, and is dark when idle.
+- **Matrix:** 5x7 LED dots, green charging or idle, amber discharging, red with an alert.
 
 | HUD | Neon | Classic |
 | --- | --- | --- |
 | ![HUD, 2 batteries](docs/screens/hud/demo2.png) | ![Neon, 2 batteries](docs/screens/neon/demo2.png) | ![Classic, 2 batteries](docs/screens/classic/demo2.png) |
+
+| Meter | Nixie | Matrix |
+| --- | --- | --- |
+| ![Meter, 2 batteries](docs/screens/meter/demo2.png) | ![Nixie, 2 batteries](docs/screens/nixie/demo2.png) | ![Matrix, 2 batteries](docs/screens/matrix/demo2.png) |
+| ![Meter, 1 battery](docs/screens/meter/demo1.png) | ![Nixie, 1 battery](docs/screens/nixie/demo1.png) | ![Matrix, 1 battery](docs/screens/matrix/demo1.png) |
+| ![Meter, 4 batteries](docs/screens/meter/demo4.png) | ![Nixie, 4 batteries](docs/screens/nixie/demo4.png) | ![Matrix, 4 batteries](docs/screens/matrix/demo4.png) |
 
 All demo screens side by side: [HUD](docs/designs/hud-demo-screens.png),
 [Neon](docs/designs/neon-demo-screens.png).
@@ -180,7 +189,7 @@ unaffected, and the segment stays at its resting level (partly lit). Screenshots
 draw it at the resting level, so the same screen gives the same picture; `demo pulse <0-255|off>`
 holds it at another level.
 
-For screenshots, `demo theme <hud|neon|classic|off>` draws in a theme and `demo unit <C|F|off>`
+For screenshots, `demo theme <hud|neon|classic|meter|nixie|matrix|off>` draws in a theme and `demo unit <C|F|off>`
 the temperatures in °C or °F, both without saving, and `tools/demo_sheet.py --theme` captures a
 whole sheet (see [Serial console](#serial-console)). The `fonts` command checks the embedded Neon
 fonts. They are VLW files made from OFL-licensed fonts by `tools/make_vlw.py`; the commands are in
@@ -235,7 +244,7 @@ including) -75, red below -88, and `BT --` in grey when unknown.
 
 ### Charge and discharge mark
 
-Every battery screen of every theme shows a large mark next to each battery's charge %, so a glance
+Every battery screen of HUD, Neon and Classic shows a large mark next to each battery's charge %, so a glance
 tells which battery is discharging:
 
 | Mark | When |
@@ -252,6 +261,8 @@ battery that is discharging shows a red blinking ▼. Where it is:
 - **Neon:** right of the big % (one battery), left of it (2 batteries), between the mini battery and
   the % (3-4 batteries), after the title on the cells page.
 - **Classic:** left of the % on each battery card, after the name on the detail screen.
+
+Meter shows it with the colour of the lamp, Nixie with the +/- tube and Matrix with the colour of the whole battery; none blinks.
 
 The small `▲ CHG` / `▼ DIS` labels and Neon's state pill stay and do not blink (on the Neon
 2-battery overview the pill shows `▼ DIS` / `▲ CHG` instead of the long word when the name would not
@@ -340,7 +351,7 @@ addr_type = 0
 | `general` | `interval_min` | 5 | 1-60 (the on-screen stepper offers 1, 2, 5, 10, 15, 30, 60) |
 | `general` | `timezone` | `PST8PDT,M3.2.0,M11.1.0` | POSIX TZ string; empty keeps the default |
 | `general` | `mute` | false | boolean; the Settings screen shows it as "Alert sound" |
-| `display` | `theme` | `hud` | `hud`, `neon`, `classic` (Core2), `meter`, `nixie` or `matrix` (Tab5); anything else falls back to `hud` |
+| `display` | `theme` | `hud` | `hud`, `neon`, `classic` (Core2 only), `meter`, `nixie` or `matrix`; anything else falls back to `hud` |
 | `display` | `temp_unit` | `C` | `C` or `F` for the screens; anything else falls back to `C`. Logs, MQTT and the `temp_high_c` limit stay in °C |
 | `display` | `brightness` | 60 | 5-100 (%) |
 | `display` | `dim_after_s` | 120 | 0-86400; 0 = never dim |
@@ -521,7 +532,7 @@ its real batteries and its saved theme without another restart. Options:
   never on the sheet. No shot shows the setup screen. The sheet is written only when all nine sheet
   shots were taken, and the output PNG may be left out with `--only`.
 - `--screens DIR`: keep the individual PNGs (`<shot>.png`) in DIR.
-- `--theme hud|neon|classic`: draw the shots in that theme (`demo theme`, not saved); the sheet
+- `--theme hud|neon|classic|meter|nixie|matrix`: draw the shots in that theme (`demo theme`, not saved); the sheet
   title names the theme unless `--title` is given. A comma-separated list (`--theme hud,neon,classic`)
   takes every theme's shots in the same session; it needs `--screens DIR`, writes
   `DIR/<theme>/<shot>.png` and lays out no sheet (use `--from DIR/<theme>` afterwards). Classic has
@@ -548,7 +559,7 @@ The tool's own checks run without a device:
 
 ## Fonts and licences
 
-The smooth fonts (Neon, and all themes on the Tab5) are subsets of five fonts under the SIL Open Font License 1.1 (OFL), converted to
+The smooth fonts (Neon, Meter and Nixie, and all themes on the Tab5) are subsets of five fonts under the SIL Open Font License 1.1 (OFL), converted to
 VLW by `tools/make_vlw.py`. The original TTFs and their licence texts are in `tools/fonts/`; the
 subsets are in `src/ui/fonts/*.h` and `src/ui/wide/fonts/*.h` and so in the firmware.
 
@@ -556,8 +567,8 @@ subsets are in `src/ui/fonts/*.h` and `src/ui/wide/fonts/*.h` and so in the firm
 | --- | --- | --- |
 | Orbitron, weights 500 (Tab5) and 700 | 2018 The Orbitron Project Authors | `Orbitron` |
 | Rajdhani Bold | 2014 Indian Type Foundry | none |
-| Josefin Sans (Tab5) | 2010 The Josefin Sans Project Authors | `Josefin Sans` |
-| Barlow Condensed SemiBold (Tab5) | 2017 The Barlow Project Authors | none |
+| Josefin Sans | 2010 The Josefin Sans Project Authors | `Josefin Sans` |
+| Barlow Condensed SemiBold | 2017 The Barlow Project Authors | none |
 | Share Tech Mono (Tab5) | 2012 Carrois Type Design, Ralph du Carrois | `Share` |
 
 What the OFL 1.1 text says for these subsets if the firmware is distributed:

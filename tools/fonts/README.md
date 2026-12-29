@@ -29,6 +29,17 @@ python tools/make_vlw.py tools/fonts/Rajdhani-Bold.ttf src/ui/wide/fonts/rajdhan
 python tools/make_vlw.py tools/fonts/ShareTechMono-Regular.ttf src/ui/wide/fonts/sharetechmono_20.h kShareTechMono20 --px 20
 python tools/make_vlw.py tools/fonts/ShareTechMono-Regular.ttf src/ui/wide/fonts/sharetechmono_26.h kShareTechMono26 --px 26
 python tools/make_vlw.py tools/fonts/ShareTechMono-Regular.ttf src/ui/wide/fonts/sharetechmono_34.h kShareTechMono34 --px 34
+python tools/make_vlw.py tools/fonts/BarlowCondensed-SemiBold.ttf src/ui/fonts/barlow_condensed_13.h kBarlowCondensed13 --px 13
+python tools/make_vlw.py tools/fonts/BarlowCondensed-SemiBold.ttf src/ui/fonts/barlow_condensed_17.h kBarlowCondensed17 --px 17
+python tools/make_vlw.py tools/fonts/BarlowCondensed-SemiBold.ttf src/ui/fonts/barlow_condensed_24.h kBarlowCondensed24 --px 24
+python tools/make_vlw.py tools/fonts/BarlowCondensed-SemiBold.ttf src/ui/fonts/barlow_condensed_30.h kBarlowCondensed30 --px 30
+python tools/make_vlw.py tools/fonts/JosefinSans-wght.ttf src/ui/fonts/josefin_sans_13.h kJosefin13 --px 13 --wght 600
+python tools/make_vlw.py tools/fonts/JosefinSans-wght.ttf src/ui/fonts/josefin_sans_17.h kJosefin17 --px 17 --wght 600
+python tools/make_vlw.py tools/fonts/JosefinSans-wght.ttf src/ui/fonts/josefin_sans_24.h kJosefin24 --px 24 --wght 500
+python tools/make_vlw.py tools/fonts/JosefinSans-wght.ttf src/ui/fonts/josefin_sans_26.h kJosefin26 --px 26 --wght 300 --chars "0123456789-+%"
+python tools/make_vlw.py tools/fonts/JosefinSans-wght.ttf src/ui/fonts/josefin_sans_36.h kJosefin36 --px 36 --wght 300 --chars "0123456789-+%"
+python tools/make_vlw.py tools/fonts/JosefinSans-wght.ttf src/ui/fonts/josefin_sans_46.h kJosefin46 --px 46 --wght 300 --chars "0123456789-+%"
+python tools/make_vlw.py tools/fonts/JosefinSans-wght.ttf src/ui/fonts/josefin_sans_70.h kJosefin70 --px 70 --wght 300 --chars "0123456789-+%"
 python tools/make_vlw.py tools/fonts/BarlowCondensed-SemiBold.ttf src/ui/wide/fonts/barlow_condensed_24.h kBarlowCondensed24 --px 24
 python tools/make_vlw.py tools/fonts/BarlowCondensed-SemiBold.ttf src/ui/wide/fonts/barlow_condensed_30.h kBarlowCondensed30 --px 30
 python tools/make_vlw.py tools/fonts/BarlowCondensed-SemiBold.ttf src/ui/wide/fonts/barlow_condensed_36.h kBarlowCondensed36 --px 36
