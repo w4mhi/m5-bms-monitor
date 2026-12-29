@@ -312,9 +312,7 @@ void WideUi::drawHeader(const Model& m) {
   const Skin& k = *skin_;
   const int cap = 21, mid = 32;
   gfx_->fillRect(0, kHeaderH - 2, kW, 2, k.rule);
-  const int clockW = text(title(), s.clock, 24, cap, s.clockValid ? k.text : k.amber);
-  if (k.hud) gfx_->fillRect(24, kHeaderH - 4, clockW, 4, k.accent);
-  int x = 24 + clockW + 32;
+  int x = 24 + text(title(), s.clock, 24, cap, s.clockValid ? k.text : k.amber) + 32;
   // WiFi as four signal bars.
   const view::Signal sig = s.wifi ? view::wifiSignal(s.wifiRssi) : view::Signal::None;
   const int bars = sig == view::Signal::Good ? 4 : sig == view::Signal::Fair ? 3 : sig == view::Signal::Poor ? 1 : 0;
