@@ -30,6 +30,7 @@ class WideUi {
   bool hasPulseCells() const { return canvas_ && !pulses_.empty(); }
   void showSplash(const std::string& status);
   Hit hitAt(int x, int y) const;
+  bool showPress(const Hit& h);  // lights up a touched area until the next render(); false when it cannot
   M5Canvas* canvas() { return canvas_; }
   bool animates(ThemeId t) const { return t == ThemeId::Neon; }
 

@@ -52,6 +52,7 @@ void test_defaults_when_empty() {
   TEST_ASSERT_EQUAL(5, s.interval_min);
   TEST_ASSERT_EQUAL_STRING("PST8PDT,M3.2.0,M11.1.0", s.timezone.c_str());
   TEST_ASSERT_FALSE(s.mute);
+  TEST_ASSERT_TRUE(s.touch_feedback);
   TEST_ASSERT_EQUAL(60, s.display.brightness_pct);
   TEST_ASSERT_EQUAL(120, s.display.dim_after_s);
   TEST_ASSERT_EQUAL(20, s.alerts.soc_low_pct);
@@ -224,12 +225,14 @@ void test_theme_and_temp_unit_round_trip() {
   Settings s;
   s.display.theme = ThemeId::Meter;
   s.display.temp_unit = TempUnit::F;
+  s.touch_feedback = false;
   Ini ini;
   s.toIni(ini);
   TEST_ASSERT_EQUAL_STRING("meter", ini.get("display", "theme").c_str());
   TEST_ASSERT_EQUAL_STRING("F", ini.get("display", "temp_unit").c_str());
   Settings back = Settings::fromIni(Ini::parse(ini.serialize()));
   TEST_ASSERT_TRUE(back.display.theme == ThemeId::Meter);
+  TEST_ASSERT_FALSE(back.touch_feedback);
   TEST_ASSERT_TRUE(back.display.temp_unit == TempUnit::F);
   Settings h;
   Ini ini2;

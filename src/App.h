@@ -53,6 +53,7 @@ class App {
   bool csvOk_ = true;
   bool ntpStarted_ = false;
   bool portalWasActive_ = false;
+  bool pressShown_ = false;        // a touched area is lit up (Tab5) until its release
   bool waitRelease_ = false;       // touch wake: ignore input until the finger is up
   bool settingsDirty_ = false;     // stepper changes not yet saved
   uint32_t settingsChangedMs_ = 0;
@@ -102,6 +103,7 @@ class App {
   void registerCommands();
   // AppUi.cpp
   void handleInput();
+  void confirmPress(bool touchPressed);
   void handleAction(ui::Action action, int arg);
   void goOverview();  // the first view, no cells page, nothing armed
   void back();

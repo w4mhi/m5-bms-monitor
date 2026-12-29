@@ -131,6 +131,9 @@ The three buttons are labelled on the bar at the bottom of the screen.
 | B (MODE) | short press: open the menu (Settings). Hold 1 s: refresh now | CLOSE: back to the views |
 | C | NEXT: next view | NEXT: the other settings page (Settings only) |
 
+- **Touch feedback:** a press that does something gives a short buzz; holding MODE buzzes again when the refresh
+  starts. The Tab5 has no vibration motor: it clicks softly and lights up what is touched. Settings → Touch
+  feedback turns the buzz or click off.
 - **Views:** with 2 or more batteries, the first view is the overview of all of them, followed by
   one view per battery; PREV and NEXT wrap around. With 1 battery there is only its own view.
   The overview shows 2 batteries as two panels, 3 or 4 as a grid (rows in Neon and Matrix); tap a panel to open that battery.
@@ -142,7 +145,7 @@ The three buttons are labelled on the bar at the bottom of the screen.
 - **No batteries paired:** the screen says `NO BATTERIES PAIRED` and `TAP TO PAIR`; tap the
   screen to open Pair.
 - **Settings:** page 1 has Interval, Brightness, Theme and Temperature; page 2 has MQTT, Alert
-  sound, Pair, Alerts and Network. Theme steps through all five (see [Themes](#themes)).
+  sound, Touch feedback, Pair, Alerts and Network. Theme steps through all five (see [Themes](#themes)).
   Temperature switches the screens between °C and °F. The log file, the MQTT messages and the limits in `config.ini` stay in °C.
 
 ## Themes
@@ -312,6 +315,7 @@ out-of-range numbers are clamped. Booleans accept `true/false`, `1/0`, `yes/no`,
 interval_min = 5
 timezone = PST8PDT,M3.2.0,M11.1.0
 mute = false
+touch_feedback = true
 
 [display]
 theme = hud
@@ -354,6 +358,7 @@ addr_type = 0
 | `general` | `interval_min` | 5 | 1-60 (the on-screen stepper offers 1, 2, 5, 10, 15, 30, 60) |
 | `general` | `timezone` | `PST8PDT,M3.2.0,M11.1.0` | POSIX TZ string; empty keeps the default |
 | `general` | `mute` | false | boolean; the Settings screen shows it as "Alert sound" |
+| `general` | `touch_feedback` | true | boolean; each press gives a short buzz (Core2) or click (Tab5) |
 | `display` | `theme` | `hud` | `hud`, `neon`, `meter`, `nixie` or `matrix`; anything else falls back to `hud` |
 | `display` | `temp_unit` | `C` | `C` or `F` for the screens; anything else falls back to `C`. Logs, MQTT and the `temp_high_c` limit stay in °C |
 | `display` | `brightness` | 60 | 5-100 (%) |
@@ -487,6 +492,7 @@ Device id `<device>` is the last three bytes of the ESP32 MAC in hex (6 characte
 | `portal [off]` | open the setup hotspot; `off` closes the setup page |
 | `web` | open the setup page on your WiFi (prints `web: not on WiFi` and opens nothing when not connected) |
 | `buzz` | sound the alert (ignores mute) |
+| `touch` | the touch feedback once: a buzz or a click (ignores the setting) |
 | `power` | raw power readings: PMIC type, USB, VBUS, battery, AXP192 ACIN/VBUS (debug) |
 | `power sim <0-100\|off>` | only the low-battery rule sees "on battery at N %" (debug): on USB too, so it shows "Battery low - plug me in" and powers off after ~20 s; the device never deep-sleeps on real USB, and dimming, status bar and MQTT keep the real values. Not saved, not kept over deep sleep or reboot; `off` ends it and resets the count |
 | `sleep <s>` | deep sleep for 1-86400 s through the battery sleep path (debug) |

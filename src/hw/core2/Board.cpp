@@ -39,6 +39,14 @@ int readBatteryPct() {
   return std::max(0, std::min(100, (mv - 3300) * 100 / 800));
 }
 
+// Waits for the end of the buzz (40 ms) rather than leave the motor to the loop, which a reading can hold up for seconds.
+// Actions follow the release, so a press is not slowed down.
+void touchFeedback() {
+  M5.Power.setVibration(255);  // the motor needs full level to start in so short a time
+  delay(40);
+  M5.Power.setVibration(0);
+}
+
 void printPower() {
   auto& p = M5.Power;
   if (p.getType() == m5::Power_Class::pmic_axp192) {

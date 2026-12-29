@@ -191,7 +191,7 @@ void WideUi::toggle(int x, int y, int w, const char* label, bool on, Action a) {
 void WideUi::drawSettings(const Model& m) {
   if (!m.settings) return;
   const Settings& s = *m.settings;
-  constexpr int kCardW = (kW - 3 * kMargin) / 2, kPad = 24, kPitch = 68;
+  constexpr int kCardW = (kW - 3 * kMargin) / 2, kPad = 24, kPitch = 58;
   const int lx = kMargin + kPad, rx = 2 * kMargin + kCardW + kPad, w = kCardW - 2 * kPad, y0 = kTop + 60;
   card(kMargin, kTop, kCardW, kBottom - kTop);
   card(2 * kMargin + kCardW, kTop, kCardW, kBottom - kTop);
@@ -204,7 +204,8 @@ void WideUi::drawSettings(const Model& m) {
       Action::ToggleTempUnit);
   toggle(lx, y0 + 4 * kPitch, w, "MQTT", s.mqtt.enabled, Action::ToggleMqtt);
   toggle(lx, y0 + 5 * kPitch, w, "Alert sound", !s.mute, Action::ToggleMute);
-  const int half = (w - 16) / 2, by = y0 + 6 * kPitch + 8;
+  toggle(lx, y0 + 6 * kPitch, w, "Touch feedback", s.touch_feedback, Action::ToggleTouchFeedback);
+  const int half = (w - 16) / 2, by = y0 + 7 * kPitch + 10;
   button(lx, by, half, 60, "PAIR BATTERIES", Action::OpenPair, 0, skin_->accent, skin_->accent);
   button(lx + half + 16, by, half, 60, "NETWORK", Action::StartPortal, 0, skin_->accent, skin_->accent);
 

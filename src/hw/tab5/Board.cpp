@@ -40,6 +40,12 @@ bool mountSd() {
 bool readUsb() { return true; }
 int readBatteryPct() { return -1; }
 
+void touchFeedback() {
+  constexpr uint8_t kChannel = 1;  // its own volume, softer than the alert's channel
+  M5.Speaker.setChannelVolume(kChannel, 70);
+  M5.Speaker.tone(1800, 10, kChannel);
+}
+
 void printPower() {}
 
 }  // namespace bms::board

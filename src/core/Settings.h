@@ -60,6 +60,7 @@ struct Settings {
   int interval_min = 5;
   std::string timezone = "PST8PDT,M3.2.0,M11.1.0";
   bool mute = false;
+  bool touch_feedback = true;  // a short buzz (Core2) or click (Tab5) on each press
   DisplaySettings display;
   AlertLimits alerts;
   std::vector<BatteryEntry> batteries;

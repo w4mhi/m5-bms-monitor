@@ -36,6 +36,8 @@ void Ui::drawSettings(const Model& m) {
   y += 34;
   toggleRow(y, "Alert sound", !s.mute, Action::ToggleMute);
   y += 34;
+  toggleRow(y, "Touch feedback", s.touch_feedback, Action::ToggleTouchFeedback);
+  y += 34;
   button(4, y, 100, 32, "Pair", Action::OpenPair);
   button(110, y, 100, 32, "Alerts", Action::OpenAlerts);
   button(216, y, 100, 32, "Network", Action::StartPortal);

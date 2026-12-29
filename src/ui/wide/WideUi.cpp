@@ -147,6 +147,26 @@ Hit WideUi::hitAt(int x, int y) const {
   return {0, 0, 0, 0, Action::None, 0};
 }
 
+bool WideUi::showPress(const Hit& h) {
+  if (!canvas_ || !shownValid_) return false;
+  const int x0 = std::max(0, h.x), y0 = std::max(0, h.y), x1 = std::min(kW, h.x + h.w), y1 = std::min(kH, h.y + h.h);
+  if (x1 <= x0 || y1 <= y0) return false;
+  // A button is tinted; a large area (a battery's card) gets a frame only.
+  const bool large = h.h > 100;
+  constexpr int kFrame = 4;
+  auto* px = static_cast<uint16_t*>(canvas_->getBuffer());
+  for (int y = y0; y < y1; y++) {
+    uint16_t* row = px + static_cast<size_t>(y) * kW;
+    const bool edgeRow = y < y0 + kFrame || y >= y1 - kFrame;
+    for (int x = x0; x < x1; x++) {
+      if (large && !edgeRow && x == x0 + kFrame) x = std::max(x, x1 - kFrame);
+      row[x] = __builtin_bswap16(blend565(__builtin_bswap16(row[x]), skin_->accent, large ? 200 : 90));
+    }
+  }
+  push(x0, y0, x1 - x0, y1 - y0);
+  return true;
+}
+
 // --- Widgets -----------------------------------------------------------------------------------------------------
 
 int WideUi::textW(const Font& f, const std::string& s) {

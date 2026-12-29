@@ -494,6 +494,7 @@ void App::registerCommands() {
     Serial.printf("tap: action %d arg %d\n", static_cast<int>(hit.action), hit.arg);
     handleAction(hit.action, hit.arg);
   });
+  console::add("touch", "touch       - the touch feedback: a buzz or a click", [](const console::Args&) { board::touchFeedback(); });
   console::add("poll", "poll        - read all batteries now", [this](const console::Args&) { pollRequested_ = true; });
   console::add("splash", "splash [text] - show the startup screen for 15 s (screenshots)", [this](const console::Args& a) {
     std::string text;

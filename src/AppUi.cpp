@@ -3,6 +3,7 @@
 #include "App.h"
 #include "core/DemoData.h"
 #include "core/ViewMath.h"
+#include "hw/Board.h"
 #include "hw/BmsScanner.h"
 #include "hw/TimeSync.h"
 
@@ -39,14 +40,19 @@ void App::handleInput() {
       ignoringWakeTouch_ = true;
       wakeTouchMs_ = millis();
     }
-    endSplashHold();
+    // A press alone changes nothing on a lit screen: the frame comes with its action. Drawing here would delay that.
+    if (ignoringWakeTouch_) endSplashHold();
     power_.noteActivity();
-    dirty_ = true;
   }
   if (ignoringWakeTouch_) {
     if (millis() - wakeTouchMs_ < 800) return;
     ignoringWakeTouch_ = false;
   }
+  if (pressShown_ && (M5.Touch.getCount() == 0 || M5.Touch.getDetail().wasReleased())) {
+    pressShown_ = false;
+    dirty_ = true;
+  }
+  if (anyPress) confirmPress(touchPressed);
   if (model_.status.setup.mode != websetup::Mode::Off) {  // the setup screen: CLOSE (middle) only, no taps
     if (M5.BtnB.wasClicked()) closeSetup();
     if (M5.Touch.getCount() > 0) {  // the Tab5 draws CLOSE as a touch area
@@ -64,7 +70,10 @@ void App::handleInput() {
     if (onView) stepView(1);
     else if (model_.screen == ui::Screen::Settings) handleAction(ui::Action::SettingsNextPage, 0);
   }
-  if (M5.BtnB.wasHold() && onView) pollRequested_ = true;  // fires once, 1 s into the press; no click follows the release
+  if (M5.BtnB.wasHold() && onView) {  // fires once, 1 s into the press; no click follows the release
+    if (settings_.touch_feedback) board::touchFeedback();
+    pollRequested_ = true;
+  }
   if (M5.BtnB.wasClicked()) {
     if (onView) openMenu();
     else closeMenu();
@@ -76,6 +85,22 @@ void App::handleInput() {
       handleAction(hit.action, hit.arg);
     }
   }
+}
+
+// Lights up what was touched (Tab5) and buzzes or clicks, only where a press does something.
+void App::confirmPress(bool touchPressed) {
+  const bool setup = model_.status.setup.mode != websetup::Mode::Off;
+  const bool menuNext = model_.screen == ui::Screen::View || model_.screen == ui::Screen::Settings;
+  bool acts = M5.BtnB.wasPressed() || (!setup && (M5.BtnA.wasPressed() || (M5.BtnC.wasPressed() && menuNext)));
+  if (touchPressed) {
+    const auto& t = M5.Touch.getDetail();
+    const ui::Hit hit = t.y < M5.Display.height() ? ui_.hitAt(t.x, t.y) : ui::Hit{0, 0, 0, 0, ui::Action::None, 0};
+    if (hit.action != ui::Action::None && (!setup || hit.action == ui::Action::CloseSetup)) {
+      acts = true;
+      pressShown_ = ui_.showPress(hit);
+    }
+  }
+  if (acts && settings_.touch_feedback) board::touchFeedback();
 }
 
 void App::handleAction(ui::Action a, int arg) {
@@ -168,6 +193,10 @@ void App::handleAction(ui::Action a, int arg) {
       break;
     case Action::ToggleMute:
       s.mute = !s.mute;
+      saveSettings();
+      break;
+    case Action::ToggleTouchFeedback:
+      s.touch_feedback = !s.touch_feedback;
       saveSettings();
       break;
     case Action::StartPortal:

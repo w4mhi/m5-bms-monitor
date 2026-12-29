@@ -47,6 +47,7 @@ class Ui {
   bool hasPulseCells() const { return canvas_ && !pulses_.empty(); }
   void showSplash(const std::string& status);  // startup screen: logo, callsign, status line
   Hit hitAt(int x, int y) const;
+  bool showPress(const Hit&) { return false; }  // the Tab5 lights up what is touched (WideUi); here the motor buzzes
   M5Canvas* canvas() { return canvas_; }  // nullptr when drawing straight to the display
   bool animates(ThemeId id) const { return renderer(id).animates(); }
 

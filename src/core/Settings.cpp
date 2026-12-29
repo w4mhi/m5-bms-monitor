@@ -96,6 +96,7 @@ Settings Settings::fromIni(const Ini& ini) {
   const std::string tz = ini.get("general", "timezone");
   if (!tz.empty()) s.timezone = tz;
   s.mute = toBool(ini.get("general", "mute"), s.mute);
+  s.touch_feedback = toBool(ini.get("general", "touch_feedback"), s.touch_feedback);
 
   DisplaySettings& d = s.display;
   d.brightness_pct = clampi(toInt(ini.get("display", "brightness"), d.brightness_pct), 5, 100);
@@ -149,6 +150,7 @@ void Settings::toIni(Ini& ini) const {
   ini.set("general", "interval_min", std::to_string(interval_min));
   ini.set("general", "timezone", timezone);
   ini.set("general", "mute", boolStr(mute));
+  ini.set("general", "touch_feedback", boolStr(touch_feedback));
 
   ini.set("display", "brightness", std::to_string(display.brightness_pct));
   ini.set("display", "dim_after_s", std::to_string(display.dim_after_s));
