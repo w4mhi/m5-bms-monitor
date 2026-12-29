@@ -81,6 +81,19 @@ class WideUi {
   void drawSettings(const Model& m);
   void drawPair(const Model& m);
   void drawSetup(const Model& m);
+  // Meter (WideMeter.cpp)
+  int spaced(const Font& f, const std::string& s, int x, int capTop, uint16_t col, int extra, int align);
+  void meterArc(int cx, int cy, float r0, float r1, float a0, float a1, uint16_t col, uint16_t face);
+  uint16_t meterFace(int x, int y, int w, int h, bool dull);  // returns the face's colour
+  void meterTick(int cx, int cy, float a, int r0, int r1, float halfWidth);
+  void meterNeedle(int cx, int cy, int len, int hub, float a);
+  void chargeDial(const BatteryView& b, const Model& m, int x, int y, int w, int h, int minor, int labels);
+  void meterLamp(const BatteryView& b, const Font& f, const std::string& label, int x, int mid);
+  int drums(const Font& f, const std::string& s, int x, int y, int bw, int bh, bool dim, int align);
+  void bankStrip(const Model& m, int h);
+  void meterPairOfCards(const Model& m);
+  void meterGrid(const Model& m);
+  void meterPanel(const BatteryView& b, const Model& m, int x, int y, int w, int h);
   // HUD (WideHud.cpp)
   void hudPanel(int x, int y, int w, int h, uint16_t col);
   void gauge(int cx, int cy, int r, int thick, int socPct, uint16_t col);

@@ -66,7 +66,7 @@ void test_parse_batteries_and_off() {
 }
 
 void test_parse_theme() {
-  const ThemeId ids[] = {ThemeId::Hud, ThemeId::Neon, ThemeId::Classic};
+  const ThemeId ids[] = {ThemeId::Hud, ThemeId::Neon, ThemeId::Classic, ThemeId::Meter};
   for (ThemeId id : ids) {
     const DemoCommand c = parse({"theme", themeName(id)});
     assertKind(Kind::Theme, c);

@@ -47,6 +47,7 @@ void WideUi::drawEmpty() {
 // Two batteries: a tall card each.
 void WideUi::drawPairOfCards(const Model& m) {
   if (skin_->hud) return hudPairOfCards(m);
+  if (skin_->meter) return meterPairOfCards(m);
   constexpr int kCardW = (kW - 3 * kMargin) / 2, kPad = 28;
   for (int i = 0; i < 2; i++) {
     const BatteryView& b = m.batteries[i];
@@ -73,6 +74,7 @@ void WideUi::drawPairOfCards(const Model& m) {
 // Three or four batteries: a 2x2 grid.
 void WideUi::drawGrid(const Model& m) {
   if (skin_->hud) return hudGrid(m);
+  if (skin_->meter) return meterGrid(m);
   constexpr int kCardW = (kW - 3 * kMargin) / 2, kCardH = (kBottom - kTop - kMargin) / 2, kPad = 24;
   const int n = std::min<int>(m.batteries.size(), kMaxBatteries);
   for (int i = 0; i < kMaxBatteries; i++) {
@@ -125,13 +127,15 @@ void WideUi::drawDetail(const Model& m, int idx) {
   const bool k = b.hasReading;
   const uint16_t col = linkDown(b) ? skin_->grey : skin_->text;
 
-  constexpr int kLeftW = 620;
-  if (skin_->hud) hudGaugePanel(b, m, kMargin, kTop, kLeftW, kBottom - kTop);
-  else neonBatteryPanel(b, m, kLeftW);
+  const int leftW = skin_->meter ? 720 : 620;
+  if (skin_->hud) hudGaugePanel(b, m, kMargin, kTop, leftW, kBottom - kTop);
+  else if (skin_->meter) meterPanel(b, m, kMargin, kTop, leftW, kBottom - kTop);
+  else neonBatteryPanel(b, m, leftW);
 
-  constexpr int kCx = kMargin * 2 + kLeftW, kCw = kW - kMargin - kCx, kPad = 24;
-  const int px = kCx + kPad, pw = kCw - 2 * kPad;
-  card(kCx, kTop, kCw, kBottom - kTop);
+  constexpr int kPad = 24;
+  const int cardX = kMargin * 2 + leftW, cardW = kW - kMargin - cardX;
+  const int px = cardX + kPad, pw = cardW - 2 * kPad;
+  card(cardX, kTop, cardW, kBottom - kTop);
   text(tag(), "CELLS", px, kTop + 26, skin_->label);
   const int n = k ? r.cell_count : 0;
   cells(b, m, px, kTop + 62, pw, 252, n > 16 ? 3 : n > 5 ? 2 : 1);

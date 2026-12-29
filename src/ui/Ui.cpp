@@ -90,6 +90,7 @@ const ThemeRenderer& Ui::renderer(ThemeId id) const {
   switch (id) {
     case ThemeId::Classic: return classic_;
     case ThemeId::Neon: return neon::renderer();
+    case ThemeId::Meter:
     case ThemeId::Hud: break;
   }
   return hud::renderer();

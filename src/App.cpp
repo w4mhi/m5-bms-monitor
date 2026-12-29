@@ -379,7 +379,7 @@ void App::registerCommands() {
     }
   });
   console::add("demo",
-               "demo <0-4|off> | theme <hud|neon|classic|off> | unit <C|F|off> | banner <on|home|off> | pulse <0-255|off>"
+               "demo <0-4|off> | theme <hud|neon|classic|meter|off> | unit <C|F|off> | banner <on|home|off> | pulse <0-255|off>"
                " - for screenshots, not saved",
                [this](const console::Args& a) {
     endSplashHold();
@@ -387,7 +387,7 @@ void App::registerCommands() {
     const DemoCommand c = parseDemoCommand(a);
     switch (c.kind) {
       case Kind::Usage:
-        Serial.println("usage: demo <0-4|off> | demo theme <hud|neon|classic|off> | demo unit <C|F|off> | "
+        Serial.println("usage: demo <0-4|off> | demo theme <hud|neon|classic|meter|off> | demo unit <C|F|off> | "
                        "demo banner <on|home|off> | demo pulse <0-255|off>");
         return;
       case Kind::Batteries:
@@ -427,7 +427,7 @@ void App::registerCommands() {
     }
     dirty_ = true;
   });
-  console::add("ui", "ui view <n> [cells] | settings <0|1> | alerts | pair | unit <C|F> | theme <hud|neon|classic>",
+  console::add("ui", "ui view <n> [cells] | settings <0|1> | alerts | pair | unit <C|F> | theme <hud|neon|classic|meter>",
                [this](const console::Args& a) {
     endSplashHold();
     const std::string w = a.size() > 1 ? a[1] : "";
@@ -449,11 +449,13 @@ void App::registerCommands() {
       unitOverride_.reset();
       if (settings_.display.temp_unit != want) handleAction(ui::Action::ToggleTempUnit, 0);
     } else if (w == "theme") {
-      const ThemeId want = v == "classic" && ui::ActiveUi::shows(ThemeId::Classic) ? ThemeId::Classic : v == "neon" ? ThemeId::Neon : ThemeId::Hud;
+      ThemeId want = ThemeId::Hud;
+      for (ThemeId id : {ThemeId::Neon, ThemeId::Classic, ThemeId::Meter})
+        if (v == themeName(id) && ui::ActiveUi::shows(id)) want = id;
       themeOverride_.reset();
       for (int i = 0; i < 3 && settings_.display.theme != want; i++) handleAction(ui::Action::NextTheme, 0);
     } else {
-      Serial.println("usage: ui view <n> [cells] | settings <0|1> | alerts | pair | unit <C|F> | theme <hud|neon|classic>");
+      Serial.println("usage: ui view <n> [cells] | settings <0|1> | alerts | pair | unit <C|F> | theme <hud|neon|classic|meter>");
       return;
     }
     dirty_ = true;

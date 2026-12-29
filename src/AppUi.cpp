@@ -187,7 +187,7 @@ void App::handleAction(ui::Action a, int arg) {
       break;
     case Action::NextTheme:  // steps from the theme on screen, so a tap also ends a demo theme
       s.display.theme = nextTheme(themeShown());
-      if (!ui::ActiveUi::shows(s.display.theme)) s.display.theme = nextTheme(s.display.theme);
+      while (!ui::ActiveUi::shows(s.display.theme)) s.display.theme = nextTheme(s.display.theme);
       themeOverride_.reset();
       touchSettings();
       break;

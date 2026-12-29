@@ -330,7 +330,10 @@ void WideUi::drawHeader(const Model& m) {
   for (const BatteryView& b : m.batteries)
     if (!linkDown(b)) powers.push_back(b.reading.power_w);
   int right = kW - 24;
-  if (!m.batteries.empty()) right -= text(title(), view::netText(powers), right, cap, k.text, 2) + 40;
+  // Meter's overviews have it in the strip at the bottom.
+  const bool strip = k.meter && m.screen == Screen::View && s.setup.mode == websetup::Mode::Off &&
+                     view::shownBattery(m.view, m.batteries.size()) < 0;
+  if (!m.batteries.empty() && !strip) right -= text(title(), view::netText(powers), right, cap, k.text, 2) + 40;
   if (s.setup.mode != websetup::Mode::Off) return;
   if (!s.busy.empty()) text(small(), chrome::upper(s.busy), right, 23, k.accent, 2);
   else if (!m.demo && !m.batteries.empty())

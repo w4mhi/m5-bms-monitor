@@ -25,7 +25,8 @@ The same app as the Core2, with its own screens. `tab5.ini` is a separate file b
 with the same names as the Core2's: it keeps its own tools in `~/.platformio-tab5`. The code that differs is in
 `src/hw/core2/` and `src/hw/tab5/`.
 
-- **Screen:** its own 1280x720 screens in the HUD and Neon themes (`src/ui/wide/`; `theme = classic` shows HUD), worked by touch: the tab bar at the bottom
+- **Screen:** its own 1280x720 screens in the HUD, Neon and Meter themes (`src/ui/wide/`; `theme = classic` shows HUD).
+  Meter, old needle instruments, is the Tab5's only (the Core2 shows HUD). They are worked by touch: the tab bar at the bottom
   replaces the Core2's buttons. Once a second only the header, the blinking marks and the charging cells are redrawn.
 - **Power:** treated as always on USB. It does not sleep, show its own battery level or shut down on low battery yet.
 - **Bluetooth and WiFi** run on the Tab5's ESP32-C6. Its firmware should be ESP-Hosted 2.13.1: `experiments/tab5-ble`
@@ -325,7 +326,7 @@ addr_type = 0
 | `general` | `interval_min` | 5 | 1-60 (the on-screen stepper offers 1, 2, 5, 10, 15, 30, 60) |
 | `general` | `timezone` | `PST8PDT,M3.2.0,M11.1.0` | POSIX TZ string; empty keeps the default |
 | `general` | `mute` | false | boolean; the Settings screen shows it as "Alert sound" |
-| `display` | `theme` | `hud` | `hud`, `neon` or `classic`; anything else falls back to `hud` |
+| `display` | `theme` | `hud` | `hud`, `neon`, `classic` (Core2) or `meter` (Tab5); anything else falls back to `hud` |
 | `display` | `temp_unit` | `C` | `C` or `F` for the screens; anything else falls back to `C`. Logs, MQTT and the `temp_high_c` limit stay in °C |
 | `display` | `brightness` | 60 | 5-100 (%) |
 | `display` | `dim_after_s` | 120 | 0-86400; 0 = never dim |
@@ -465,11 +466,11 @@ Device id `<device>` is the last three bytes of the ESP32 MAC in hex (6 characte
 | `demo <0-4\|off>` | show 0-4 fake batteries for screenshots (`demo 0`: none, the `NO BATTERIES PAIRED` screen); no polling, so nothing is logged or published, and Pair, Remove and Network are blocked (debug). `demo off` also ends `demo banner` and `demo pulse` |
 | `fonts` | check the embedded Neon fonts: glyph count and height of each, or `fallback` for a font that did not load and is drawn in the built-in 8x16 font (debug) |
 | `splash [text]` | show the [startup screen](#startup-screen) with that step text (default `Starting`) for 15 s; the screen does not redraw meanwhile and `shot` dumps it; any touch or button ends it (debug, for screenshots) |
-| `demo theme <hud\|neon\|classic\|off>` | draw in that theme until `demo theme off` or a restart; not saved (debug, for screenshots) |
+| `demo theme <hud\|neon\|classic\|meter\|off>` | draw in that theme until `demo theme off` or a restart; not saved (debug, for screenshots) |
 | `demo unit <C\|F\|off>` | show temperatures in that unit until `demo unit off` or a restart; not saved (debug, for screenshots). While it is on, the Settings Temperature row shows the override, and a tap there saves the unit and ends the override |
 | `demo banner <on\|home\|off>` | draw the setup screen with placeholders (`on`: the hotspot; `home`: the page on your WiFi at `192.168.1.50`; password or code `00000000`), without starting a server or changing WiFi, until `demo banner off`, CLOSE (the middle button), `demo off` or a restart; it never shows a real secret. Never commit its screenshot (debug) |
 | `demo pulse <0-255\|off>` | hold the Neon charging pulse at that level (0 unlit, 255 fully lit) until `demo pulse off`, the next `demo <0-4\|off>` or a restart (debug, for screenshots) |
-| `ui ...` | jump the screen: `ui view <n> [cells]`, `ui settings <0\|1>`, `ui alerts`, `ui pair`; `ui unit <C\|F>` and `ui theme <hud\|neon\|classic>` change the setting and save it to `config.ini`, ending a `demo unit` or `demo theme` (debug) |
+| `ui ...` | jump the screen: `ui view <n> [cells]`, `ui settings <0\|1>`, `ui alerts`, `ui pair`; `ui unit <C\|F>` and `ui theme <hud\|neon\|classic\|meter>` change the setting and save it to `config.ini`, ending a `demo unit` or `demo theme` (debug) |
 
 Opening the serial port resets the Core2. Anything that depends on the boot or on an earlier
 command must run in one `serial_cmd.py` call: `--listen` waits for the boot first, then each
@@ -533,7 +534,7 @@ The tool's own checks run without a device:
 
 ## Fonts and licences
 
-The smooth fonts (Neon, and both themes on the Tab5) are subsets of three fonts under the SIL Open Font License 1.1 (OFL), converted to
+The smooth fonts (Neon, and all themes on the Tab5) are subsets of four fonts under the SIL Open Font License 1.1 (OFL), converted to
 VLW by `tools/make_vlw.py`. The original TTFs and their licence texts are in `tools/fonts/`; the
 subsets are in `src/ui/fonts/*.h` and `src/ui/wide/fonts/*.h` and so in the firmware.
 
@@ -541,6 +542,7 @@ subsets are in `src/ui/fonts/*.h` and `src/ui/wide/fonts/*.h` and so in the firm
 | --- | --- | --- |
 | Orbitron, weights 500 (Tab5) and 700 | 2018 The Orbitron Project Authors | `Orbitron` |
 | Rajdhani Bold | 2014 Indian Type Foundry | none |
+| Barlow Condensed SemiBold (Tab5) | 2017 The Barlow Project Authors | none |
 | Share Tech Mono (Tab5) | 2012 Carrois Type Design, Ralph du Carrois | `Share` |
 
 What the OFL 1.1 text says for these subsets if the firmware is distributed:
@@ -551,7 +553,8 @@ What the OFL 1.1 text says for these subsets if the firmware is distributed:
   (conditions 1 and 2), and they stay under the OFL (condition 5).
 - Each copy must contain the copyright notice and the licence, as stand-alone text files, readable
   headers or metadata the user can easily view (condition 2): ship `tools/fonts/OFL-Orbitron.txt`
-  and `tools/fonts/OFL-Rajdhani.txt` with a firmware binary, and `tools/fonts/OFL-ShareTechMono.txt` with the Tab5's.
+  and `tools/fonts/OFL-Rajdhani.txt` with a firmware binary, and `tools/fonts/OFL-ShareTechMono.txt`
+  and `tools/fonts/OFL-BarlowCondensed.txt` with the Tab5's.
 - No Modified Version may use a Reserved Font Name without written permission from the copyright
   holder; this applies only to the primary font name as presented to the users (condition 3). So,
   without that permission, the Orbitron subsets must not be presented to users as "Orbitron". The

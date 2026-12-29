@@ -28,4 +28,9 @@ python tools/make_vlw.py tools/fonts/Rajdhani-Bold.ttf src/ui/wide/fonts/rajdhan
 python tools/make_vlw.py tools/fonts/ShareTechMono-Regular.ttf src/ui/wide/fonts/sharetechmono_20.h kShareTechMono20 --px 20
 python tools/make_vlw.py tools/fonts/ShareTechMono-Regular.ttf src/ui/wide/fonts/sharetechmono_26.h kShareTechMono26 --px 26
 python tools/make_vlw.py tools/fonts/ShareTechMono-Regular.ttf src/ui/wide/fonts/sharetechmono_34.h kShareTechMono34 --px 34
+python tools/make_vlw.py tools/fonts/BarlowCondensed-SemiBold.ttf src/ui/wide/fonts/barlow_condensed_24.h kBarlowCondensed24 --px 24
+python tools/make_vlw.py tools/fonts/BarlowCondensed-SemiBold.ttf src/ui/wide/fonts/barlow_condensed_30.h kBarlowCondensed30 --px 30
+python tools/make_vlw.py tools/fonts/BarlowCondensed-SemiBold.ttf src/ui/wide/fonts/barlow_condensed_36.h kBarlowCondensed36 --px 36
+python tools/make_vlw.py tools/fonts/BarlowCondensed-SemiBold.ttf src/ui/wide/fonts/barlow_condensed_46.h kBarlowCondensed46 --px 46
+python tools/make_vlw.py tools/fonts/BarlowCondensed-SemiBold.ttf src/ui/wide/fonts/barlow_condensed_64.h kBarlowCondensed64 --px 64
 ```
