@@ -71,9 +71,8 @@ class App {
   // The `demo` overrides (src/core/DemoData.h parseDemoCommand): this boot only, none is saved.
   std::optional<int> demoCount_;          // demo <0-4>: that many fake batteries, no polls; empty when demo is off
   std::optional<ThemeId> themeOverride_;  // demo theme
-  ThemeId themeShown() const {  // HUD in place of one this device does not have
-    const ThemeId t = themeOverride_.value_or(settings_.display.theme);
-    return ui::ActiveUi::shows(t) ? t : ThemeId::Hud;
+  ThemeId themeShown() const {
+    return themeOverride_.value_or(settings_.display.theme);
   }
   std::optional<TempUnit> unitOverride_;  // demo unit
   websetup::Mode demoSetup_ = websetup::Mode::Off;  // demo banner: the setup screen with placeholders, no portal

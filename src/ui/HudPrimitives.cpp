@@ -8,7 +8,7 @@ const Palette& palette() {
   // bg, panel, button, buttonEdge, text, muted, accent, ok (lit toggle, "saved"), warn, alert, stale
   static const Palette p{kBg,   kPanel, kPanel, kCyan, kText, kLabel,
                          kCyan, kCyan,  kAmber, kRed,  kGrey,
-                         &fonts::AsciiFont8x16, &fonts::AsciiFont8x16, true};
+                         &fonts::AsciiFont8x16, &fonts::AsciiFont8x16};
   return p;
 }
 

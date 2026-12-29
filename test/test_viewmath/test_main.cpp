@@ -249,7 +249,7 @@ void test_pulse_level() {
 
 void test_should_animate() {
   TEST_ASSERT_TRUE(shouldAnimate(true, true, true, true, true, true));
-  TEST_ASSERT_FALSE(shouldAnimate(false, true, true, true, true, true));  // HUD, Classic
+  TEST_ASSERT_FALSE(shouldAnimate(false, true, true, true, true, true));  // HUD
   TEST_ASSERT_FALSE(shouldAnimate(true, false, true, true, true, true));  // on battery
   TEST_ASSERT_FALSE(shouldAnimate(true, true, false, true, true, true));  // dimmed
   TEST_ASSERT_FALSE(shouldAnimate(true, true, true, false, true, true));  // menu or cells page

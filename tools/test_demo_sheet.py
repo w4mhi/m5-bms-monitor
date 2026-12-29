@@ -23,9 +23,9 @@ class PlanTest(unittest.TestCase):
         self.assertTrue(all(theme is None for theme, _ in steps))
 
     def test_sheet_shots_then_extras_with_splash_last(self):
-        steps = demo_sheet.plan(list(reversed(SHEET + EXTRA)), ["classic"])
+        steps = demo_sheet.plan(list(reversed(SHEET + EXTRA)), ["meter"])
         self.assertEqual([name for _, name in steps], SHEET + EXTRA)
-        self.assertEqual(steps[-1], ("classic", "splash"))  # its 15 s hold must not hold up other shots
+        self.assertEqual(steps[-1], ("meter", "splash"))  # its 15 s hold must not hold up other shots
 
     def test_only_the_named_shots(self):
         self.assertEqual(demo_sheet.plan(["demo1"], ["hud", "neon"]), [("hud", "demo1"), ("neon", "demo1")])
@@ -79,8 +79,8 @@ class ArgsTest(unittest.TestCase):
         self.assertEqual(self.parse("PORT", "out.png").themes, [])
 
     def test_theme_list_is_trimmed(self):
-        a = self.parse("PORT", "--theme", " hud, neon ,classic", "--screens", "shots")
-        self.assertEqual(a.themes, ["hud", "neon", "classic"])
+        a = self.parse("PORT", "--theme", " hud, neon ,meter", "--screens", "shots")
+        self.assertEqual(a.themes, ["hud", "neon", "meter"])
 
     def test_unknown_theme(self):
         msg = self.error("PORT", "--only", "demo1", "--theme", "hud,blue")

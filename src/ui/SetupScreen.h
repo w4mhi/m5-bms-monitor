@@ -3,7 +3,7 @@
 #include "core/DemoData.h"
 
 // The setup screen (BMS-69): the QR code on white at the left; what to scan, open or type in a column on the right;
-// the countdown at the bottom. One layout for HUD, Neon and Classic, each in its own fonts and colours (Style).
+// the countdown at the bottom. One layout for all themes, each in its own fonts and colours (Style).
 namespace bms::ui::setup {
 
 // A text role in one font, drawn from its top-left at text size `size`, letter-spaced by `extra` px (0: as one
@@ -18,12 +18,12 @@ struct Font {
 };
 
 struct Style {
-  const Font* title;  // the column's first line (Classic); nullptr: the header shows it (HUD, Neon)
+  const Font* title;  // the column's first line; nullptr: the header shows it
   Font label, value;
   const Font* big;  // the code: the first of bigCount fonts (largest first) in which any code of its length fits
   int bigCount;
   uint16_t titleCol, labelCol, valueCol;  // the code is in valueCol
-  bool upper;  // texts in upper case (HUD, Neon), else in sentence case (Classic)
+  bool upper;  // texts in upper case, else in sentence case
   // Drawn first, around the white square of side `side` px at (x, y); nullptr: nothing.
   void (*frame)(lgfx::LovyanGFX& g, int x, int y, int side);
 };

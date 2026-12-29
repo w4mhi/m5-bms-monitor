@@ -211,9 +211,10 @@ void test_theme_and_temp_unit_defaults_and_parse() {
   Settings d = Settings::fromIni(Ini::parse(""));
   TEST_ASSERT_TRUE(d.display.theme == ThemeId::Hud);
   TEST_ASSERT_TRUE(d.display.temp_unit == TempUnit::C);
-  Settings s = Settings::fromIni(Ini::parse("[display]\ntheme = Classic\ntemp_unit = f\n"));
-  TEST_ASSERT_TRUE(s.display.theme == ThemeId::Classic);
+  Settings s = Settings::fromIni(Ini::parse("[display]\ntheme = Meter\ntemp_unit = f\n"));
+  TEST_ASSERT_TRUE(s.display.theme == ThemeId::Meter);
   TEST_ASSERT_TRUE(s.display.temp_unit == TempUnit::F);
+  TEST_ASSERT_TRUE(Settings::fromIni(Ini::parse("[display]\ntheme = classic\n")).display.theme == ThemeId::Hud);  // removed
   Settings u = Settings::fromIni(Ini::parse("[display]\ntheme = glass\ntemp_unit = K\n"));
   TEST_ASSERT_TRUE(u.display.theme == ThemeId::Hud);
   TEST_ASSERT_TRUE(u.display.temp_unit == TempUnit::C);
@@ -221,14 +222,14 @@ void test_theme_and_temp_unit_defaults_and_parse() {
 
 void test_theme_and_temp_unit_round_trip() {
   Settings s;
-  s.display.theme = ThemeId::Classic;
+  s.display.theme = ThemeId::Meter;
   s.display.temp_unit = TempUnit::F;
   Ini ini;
   s.toIni(ini);
-  TEST_ASSERT_EQUAL_STRING("classic", ini.get("display", "theme").c_str());
+  TEST_ASSERT_EQUAL_STRING("meter", ini.get("display", "theme").c_str());
   TEST_ASSERT_EQUAL_STRING("F", ini.get("display", "temp_unit").c_str());
   Settings back = Settings::fromIni(Ini::parse(ini.serialize()));
-  TEST_ASSERT_TRUE(back.display.theme == ThemeId::Classic);
+  TEST_ASSERT_TRUE(back.display.theme == ThemeId::Meter);
   TEST_ASSERT_TRUE(back.display.temp_unit == TempUnit::F);
   Settings h;
   Ini ini2;
@@ -244,8 +245,7 @@ void test_neon_theme() {
   s.toIni(ini);
   TEST_ASSERT_EQUAL_STRING("neon", ini.get("display", "theme").c_str());
   TEST_ASSERT_TRUE(nextTheme(ThemeId::Hud) == ThemeId::Neon);
-  TEST_ASSERT_TRUE(nextTheme(ThemeId::Neon) == ThemeId::Classic);
-  TEST_ASSERT_TRUE(nextTheme(ThemeId::Classic) == ThemeId::Meter);
+  TEST_ASSERT_TRUE(nextTheme(ThemeId::Neon) == ThemeId::Meter);
   TEST_ASSERT_TRUE(nextTheme(ThemeId::Meter) == ThemeId::Nixie);
   TEST_ASSERT_TRUE(nextTheme(ThemeId::Nixie) == ThemeId::Matrix);
   TEST_ASSERT_TRUE(nextTheme(ThemeId::Matrix) == ThemeId::Hud);
@@ -258,7 +258,6 @@ void test_neon_theme() {
   TEST_ASSERT_EQUAL_STRING("Meter", themeLabel(ThemeId::Meter));
   TEST_ASSERT_EQUAL_STRING("Neon", themeLabel(ThemeId::Neon));
   TEST_ASSERT_EQUAL_STRING("HUD", themeLabel(ThemeId::Hud));
-  TEST_ASSERT_EQUAL_STRING("Classic", themeLabel(ThemeId::Classic));
 }
 
 int main() {

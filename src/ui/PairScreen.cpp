@@ -56,8 +56,7 @@ void Ui::drawPair(const Model& m) {
     const FoundDevice& f = m.found[i];
     const bool saved = m.settings && m.settings->findBattery(f.mac) >= 0;
     const int mid = y + (rowH) / 2;
-    if (pal_->squareButtons) c.fillRect(4, y, W - 8, rowH, pal_->panel);
-    else c.fillRoundRect(4, y, W - 8, rowH, 5, pal_->panel);
+    c.fillRect(4, y, W - 8, rowH, pal_->panel);
     // right column first so the name can be cut to the space left of the MAC
     c.setFont(&fonts::Font2);
     c.setTextDatum(middle_right);

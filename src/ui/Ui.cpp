@@ -13,14 +13,6 @@
 
 namespace bms::ui {
 
-const Palette& classicPalette() {
-  // bg, panel, button, buttonEdge (unused: rounded buttons), text, muted, accent, ok, warn, alert, stale
-  static const Palette p{theme::kBg,     theme::kPanel, theme::kButton, theme::kButton, theme::kText, theme::kMuted,
-                         theme::kAccent, theme::kOk,    theme::kWarn,   theme::kAlert,  theme::kStale,
-                         &fonts::FreeSans9pt7b, &fonts::FreeSansBold9pt7b, false};
-  return p;
-}
-
 std::string fmt(const char* format, ...) {
   char buf[96];
   va_list ap;
@@ -28,13 +20,6 @@ std::string fmt(const char* format, ...) {
   vsnprintf(buf, sizeof buf, format, ap);
   va_end(ap);
   return buf;
-}
-
-uint16_t socColor(int soc, bool stale) {
-  if (stale) return theme::kStale;
-  if (soc < 20) return theme::kAlert;
-  if (soc < 50) return theme::kWarn;
-  return theme::kOk;
 }
 
 size_t fitFont(lgfx::LovyanGFX& g, const lgfx::IFont* const* fonts, size_t count, const char* text, int maxW) {
@@ -45,13 +30,6 @@ size_t fitFont(lgfx::LovyanGFX& g, const lgfx::IFont* const* fonts, size_t count
   }
   g.setFont(fonts[count - 1]);
   return count - 1;
-}
-
-int markTopOnDigits(const lgfx::GFXfont& f, int textTop, int h) {
-  lgfx::FontMetrics fm;
-  f.getDefaultMetric(&fm);  // a top datum puts the baseline fm.baseline rows down (the font's tallest ascent)
-  const lgfx::GFXglyph& zero = f.glyph['0' - f.first];  // FreeFonts: plain ASCII range, digits as tall as caps
-  return textTop + fm.baseline + zero.yOffset + (zero.height - h) / 2;
 }
 
 view::Look lookOf(const BatteryView& b) { return view::look(b.hasReading, b.stale, b.alerts, b.reading.current_a); }
@@ -90,7 +68,6 @@ void Ui::begin() {
 
 const ThemeRenderer& Ui::renderer(ThemeId id) const {
   switch (id) {
-    case ThemeId::Classic: return classic_;
     case ThemeId::Neon: return neon::renderer();
     case ThemeId::Meter: return retro::meterRenderer();
     case ThemeId::Nixie: return retro::nixieRenderer();
@@ -163,13 +140,9 @@ void Ui::button(int x, int y, int w, int h, const char* label, Action a, int arg
 void Ui::button(int x, int y, int w, int h, const char* label, Action a, int arg, uint16_t color) {
   lgfx::LovyanGFX& c = *gfx_;
   uint16_t textColor = pal_->text;
-  if (pal_->squareButtons) {
-    c.fillRect(x, y, w, h, color);
-    c.drawRect(x, y, w, h, pal_->buttonEdge);
-    if (color != pal_->button) textColor = pal_->bg;  // a lit button (e.g. On) is bright: dark text reads better
-  } else {
-    c.fillRoundRect(x, y, w, h, 6, color);
-  }
+  c.fillRect(x, y, w, h, color);
+  c.drawRect(x, y, w, h, pal_->buttonEdge);
+  if (color != pal_->button) textColor = pal_->bg;  // a lit button (e.g. On) is bright: dark text reads better
   c.setFont(pal_->labelBold);
   c.setTextColor(textColor);
   c.setTextDatum(middle_center);
@@ -201,79 +174,6 @@ void Ui::toggleRow(int y, const char* label, bool on, Action a) {
   c.setTextDatum(middle_left);
   c.drawString(label, 8, y + 15);
   button(208, y, 106, 30, on ? "On" : "Off", a, 0, on ? pal_->ok : pal_->button);
-}
-
-void Ui::directionMark(const BatteryView& b, bool blinkOn, int cx, int top, int w, int h, uint16_t col) {
-  const view::Mark mark = markOf(b);
-  if (view::markShown(mark, blinkOn)) fillMark(*gfx_, mark == view::Mark::Up, cx, top, w, h, col);
-}
-
-void Ui::drawStatus(const StatusView& s) {
-  lgfx::LovyanGFX& c = *gfx_;
-  const int mid = kStatusH / 2;
-  c.fillRect(0, 0, c.width(), kStatusH, theme::kPanel);
-  c.setFont(&fonts::FreeSansBold9pt7b);
-  c.setTextDatum(middle_left);
-  c.setTextColor(s.clockValid ? theme::kText : theme::kWarn);
-  c.drawString(s.clock.c_str(), 4, mid);
-  c.setFont(&fonts::Font2);
-  // Left flags are placed by their real width so none can run into the right-hand text.
-  int x = 58;
-  auto flag = [&](const char* text, uint16_t color) {
-    c.setTextColor(color);
-    c.drawString(text, x, mid);
-    x += c.textWidth(text) + 8;
-  };
-  const bool setup = s.setup.mode != websetup::Mode::Off;
-  flag(setup ? "SETUP" : "WiFi", setup ? theme::kAccent : (s.wifi ? theme::kOk : theme::kMuted));
-  if (s.mqttEnabled) flag("MQTT", s.mqttConnected ? theme::kOk : theme::kAlert);
-  if (!s.sdOk) flag("NO SD", theme::kAlert);
-  const int avail = c.width() - 4 - (x - 2);  // room left for the right-hand text
-
-  c.setTextDatum(middle_right);
-  std::string right;
-  if (!s.busy.empty()) {
-    c.setTextColor(theme::kAccent);
-    std::string t = s.busy;
-    right = t + "...";
-    // Drop whole UTF-8 characters (never part of one) before the "...", keeping at least one.
-    while (utf8Prev(t, t.size()) > 0 && c.textWidth(right.c_str()) > avail) {
-      t.erase(utf8Prev(t, t.size()));
-      right = t + "...";
-    }
-  } else {
-    // Longest form that fits: "USB 100%  next 4:21", then "USB 100% 4:21", then "USB 4:21"; "--" for the % when
-    // the power chip read failed.
-    const char* src = s.onUsb ? "USB" : "BAT";
-    const std::string pct = view::deviceBatteryText(s.deviceBatteryPct);
-    const int m = s.nextPollS / 60, sec = s.nextPollS % 60;
-    const std::string forms[] = {fmt("%s %s  next %d:%02d", src, pct.c_str(), m, sec),
-                                 fmt("%s %s %d:%02d", src, pct.c_str(), m, sec), fmt("%s %d:%02d", src, m, sec)};
-    size_t pick = 2;
-    for (size_t i = 0; i < 3; i++) {
-      if (c.textWidth(forms[i].c_str()) <= avail) {
-        pick = i;
-        break;
-      }
-    }
-    right = forms[pick];
-    // The "USB 100%" (or "USB") head in the charge colour, the rest in the text colour; same right edge as before.
-    const size_t headLen = pick == 0 ? right.find("  next") : right.rfind(' ');
-    uint16_t headCol = theme::kText;
-    switch (view::deviceBatteryLevel(s.deviceBatteryPct)) {
-      case view::Signal::Good: headCol = theme::kOk; break;
-      case view::Signal::Fair: headCol = theme::kWarn; break;
-      case view::Signal::Poor: headCol = theme::kAlert; break;
-      case view::Signal::None: break;  // unknown ("--"): the text colour
-    }
-    const std::string head = right.substr(0, headLen), tail = right.substr(headLen);
-    c.setTextColor(theme::kText);
-    c.drawString(tail.c_str(), c.width() - 4, mid);
-    c.setTextColor(headCol);
-    c.drawString(head.c_str(), c.width() - 4 - c.textWidth(tail.c_str()), mid);
-    return;
-  }
-  c.drawString(right.c_str(), c.width() - 4, mid);
 }
 
 }  // namespace bms::ui

@@ -30,7 +30,6 @@ void Ui::drawSettings(const Model& m) {
     std::string note = line("Next reading %d:%02d   %s");
     if (c.textWidth(note.c_str()) > 304) note = line("Next %d:%02d %s");
     c.drawString(note.c_str(), 8, y);
-    if (!pal_->squareButtons) button(216, y + 18, 100, 28, "More", Action::SettingsNextPage);  // HUD: NEXT on the bar
     return;
   }
   toggleRow(y, "MQTT", s.mqtt.enabled, Action::ToggleMqtt);
@@ -45,7 +44,6 @@ void Ui::drawSettings(const Model& m) {
   c.setTextColor(pal_->muted);
   c.setTextDatum(top_left);
   c.drawString(fmt("v%s", FW_VERSION).c_str(), 8, y);
-  if (!pal_->squareButtons) button(216, y + 18, 100, 28, "Back", Action::SettingsNextPage);  // HUD: NEXT on the bar
 }
 
 void Ui::drawAlerts(const Model& m) {

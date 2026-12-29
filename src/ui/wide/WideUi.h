@@ -32,7 +32,6 @@ class WideUi {
   Hit hitAt(int x, int y) const;
   M5Canvas* canvas() { return canvas_; }
   bool animates(ThemeId t) const { return t == ThemeId::Neon; }
-  static bool shows(ThemeId t) { return t != ThemeId::Classic; }  // Classic is the Core2's only
 
  private:
   M5Canvas* canvas_ = nullptr;

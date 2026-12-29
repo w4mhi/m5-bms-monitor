@@ -10,7 +10,7 @@ RetroRenderer::RetroRenderer(const Look& k, const setup::Style& setupStyle)
     : k_(k),
       // bg, panel, button, buttonEdge, text, muted, accent, ok, warn, alert, stale
       palette_{k.bg,    k.card, k.card,       k.edge,       k.text, k.label, k.accent, k.green, k.amber,
-               k.red,   k.grey, k.small.font, k.small.font, true,   k.tag.font},
+               k.red,   k.grey, k.small.font, k.small.font, k.tag.font},
       // font, barFont, barExtra, text, label, accent, barText, rule, ruleAccent, ruleY, barLine, barLineY, levels
       chrome_{k.small.font, k.small.font, k.dots ? 0 : 2, k.text, k.label, k.accent, k.label, k.edge, k.edge, 18, k.edge, 221,
               k.green,      k.amber,      k.red,          k.grey},
