@@ -1,8 +1,14 @@
-# M5 Core2 BMS Monitor
+# M5 BMS Monitor
 
-Firmware for an M5Stack Core2 that reads Eco-Worthy LiFePO4 batteries over Bluetooth,
+Firmware for the M5Stack Core2 and Tab5 that reads Eco-Worthy LiFePO4 batteries over Bluetooth,
 shows them on the touchscreen, logs every reading to the SD card, and publishes to
-Home Assistant over MQTT. It also runs on an M5Stack Tab5, on USB power (see [Tab5](#tab5)).
+Home Assistant over MQTT. The Tab5 version runs on USB power for now (see [Tab5](#tab5)).
+
+| Tab5, Nixie | Core2, Meter |
+| --- | --- |
+| ![Tab5 with two batteries in the Nixie theme](docs/screens/tab5/nixie-2-batteries.png) | ![Core2 with two batteries in the Meter theme](docs/screens/meter/demo2.png) |
+
+There are six [themes](#themes): HUD, Neon, Classic (Core2 only), Meter, Nixie and Matrix.
 
 Design: `docs/superpowers/specs/2026-12-17-m5-bms-monitor-design.md`
 
@@ -23,7 +29,7 @@ pio run -c tab5.ini -t upload --upload-port /dev/cu.usbmodemXXXX
 
 The same app as the Core2, with its own screens. `tab5.ini` is a separate file because its platform (pioarduino) has packages
 with the same names as the Core2's: it keeps its own tools in `~/.platformio-tab5`. The code that differs is in
-`src/hw/core2/` and `src/hw/tab5/`.
+`src/hw/core2/` and `src/hw/tab5/`; the dials, tubes and LED dots in `src/ui/retro/` are shared by both.
 
 - **Screen:** its own 1280x720 screens in the HUD, Neon, Meter, Nixie and Matrix themes (`src/ui/wide/`; `theme = classic` shows HUD).
   They are worked by touch: the tab bar at the bottom replaces the Core2's buttons. Once a second only the header, the blinking marks and the charging cells are redrawn.
@@ -117,7 +123,7 @@ startup screen for 15 s without a restart, for screenshots:
 
 ## Buttons and screens
 
-The three buttons are labelled on the bar at the bottom of the HUD screen.
+The three buttons are labelled on the bar at the bottom of the screen.
 
 | Button | On the battery views | On the menus |
 | --- | --- | --- |
@@ -127,7 +133,7 @@ The three buttons are labelled on the bar at the bottom of the HUD screen.
 
 - **Views:** with 2 or more batteries, the first view is the overview of all of them, followed by
   one view per battery; PREV and NEXT wrap around. With 1 battery there is only its own view.
-  The overview shows 2 batteries as two panels, 3 or 4 as a grid; tap a panel to open that battery.
+  The overview shows 2 batteries as two panels, 3 or 4 as a grid (rows in Neon and Matrix); tap a panel to open that battery.
 - **Cells page:** tap the gauge on a battery view to see its cells (min, max, spread, cycles, SOH).
   Tap the cell list again to return to the gauge. PREV and NEXT leave the cells page for the
   previous or next view (with one battery they go back to its gauge).
@@ -578,9 +584,9 @@ What the OFL 1.1 text says for these subsets if the firmware is distributed:
 - They may be bundled, redistributed and sold with software, but not sold by themselves
   (conditions 1 and 2), and they stay under the OFL (condition 5).
 - Each copy must contain the copyright notice and the licence, as stand-alone text files, readable
-  headers or metadata the user can easily view (condition 2): ship `tools/fonts/OFL-Orbitron.txt`
-  and `tools/fonts/OFL-Rajdhani.txt` with a firmware binary, and `tools/fonts/OFL-ShareTechMono.txt`,
-  `tools/fonts/OFL-BarlowCondensed.txt` and `tools/fonts/OFL-JosefinSans.txt` with the Tab5's.
+  headers or metadata the user can easily view (condition 2): ship `OFL-Orbitron.txt`, `OFL-Rajdhani.txt`,
+  `OFL-BarlowCondensed.txt` and `OFL-JosefinSans.txt` from `tools/fonts/` with a firmware binary, and also
+  `OFL-ShareTechMono.txt` with the Tab5's.
 - No Modified Version may use a Reserved Font Name without written permission from the copyright
   holder; this applies only to the primary font name as presented to the users (condition 3). So,
   without that permission, the Orbitron subsets must not be presented to users as "Orbitron". The
