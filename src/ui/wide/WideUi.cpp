@@ -171,13 +171,17 @@ void WideUi::button(int x, int y, int w, int h, const std::string& label, Action
 
 void WideUi::button(int x, int y, int w, int h, const std::string& label, Action a, int arg, uint16_t edge,
                     uint16_t col) {
-  gfx_->fillRoundRect(x, y, w, h, 10, edge);
-  gfx_->fillRoundRect(x + 2, y + 2, w - 4, h - 4, 8, skin_->button);
+  gfx_->fillRoundRect(x, y, w, h, skin_->hud ? 0 : 10, edge);
+  gfx_->fillRoundRect(x + 2, y + 2, w - 4, h - 4, skin_->hud ? 0 : 8, skin_->button);
   text(small(), label, x + w / 2, y + (h - small().cap) / 2, col, 1);
   addHit(x - 4, y - 4, w + 8, h + 8, a, arg);
 }
 
 void WideUi::card(int x, int y, int w, int h) {
+  if (skin_->hud) {
+    hudPanel(x, y, w, h, skin_->accent);
+    return;
+  }
   gfx_->fillRoundRect(x, y, w, h, 16, skin_->card);
   gfx_->drawRoundRect(x, y, w, h, 16, skin_->edge);
   gfx_->drawRoundRect(x + 1, y + 1, w - 2, h - 2, 15, skin_->edge);
@@ -231,10 +235,15 @@ int WideUi::soc(const BatteryView& b, bool blinkOn, int x, int capTop, bool larg
   const view::Mark mark = markOf(b);
   if (mark == view::Mark::None) return x;
   const int w = large ? 52 : 26, h = large ? 44 : 22;
-  const int top = capTop + (large ? 8 : (f.cap - h) / 2);
-  if (view::markShown(mark, blinkOn)) fillMark(*gfx_, mark == view::Mark::Up, x + 16 + w / 2, top, w, h, col);
-  if (mark == view::Mark::Down) downMarks_.push_back({x + 16, top, w, h, col});
+  directionMark(b, blinkOn, x + 16, capTop + (large ? 8 : (f.cap - h) / 2), w, h);
   return x + 16 + w;
+}
+
+void WideUi::directionMark(const BatteryView& b, bool blinkOn, int x, int y, int w, int h) {
+  const view::Mark mark = markOf(b);
+  const uint16_t col = skin_->battery(b);
+  if (view::markShown(mark, blinkOn)) fillMark(*gfx_, mark == view::Mark::Up, x + w / 2, y, w, h, col);
+  if (mark == view::Mark::Down) downMarks_.push_back({x, y, w, h, col});
 }
 
 // 0 volts, 1 amps, 2 watts, 3 temperature: a label over the number and its unit; 52 rows.
@@ -269,6 +278,12 @@ void WideUi::cells(const BatteryView& b, const Model& m, int x, int y, int w, in
     const int bx = cx + 126, bw = colW - 32 - 126;
     if (bw < 20) continue;
     const float part = hi > lo ? std::max(0.0f, std::min(1.0f, static_cast<float>(mv - lo) / (hi - lo))) : 0;
+    if (skin_->hud) {
+      const int segs = bw / 13;
+      chrome::segBar(*gfx_, bx, cy + 2, bw, 14, segs, std::max(1, static_cast<int>(lround(part * segs))),
+                     linkDown(b) ? skin_->grey : out ? skin_->red : skin_->green, skin_->track, 3);
+      continue;
+    }
     gfx_->fillRoundRect(bx, cy + 2, bw, 14, 7, skin_->track);
     const int lit = std::max(14, static_cast<int>(part * bw));
     gfx_->fillRoundRect(bx, cy + 2, lit, 14, 7, linkDown(b) ? skin_->grey : out ? skin_->red : skin_->green);
@@ -297,7 +312,9 @@ void WideUi::drawHeader(const Model& m) {
   const Skin& k = *skin_;
   const int cap = 21, mid = 32;
   gfx_->fillRect(0, kHeaderH - 2, kW, 2, k.rule);
-  int x = 24 + text(title(), s.clock, 24, cap, s.clockValid ? k.text : k.amber) + 32;
+  const int clockW = text(title(), s.clock, 24, cap, s.clockValid ? k.text : k.amber);
+  if (k.hud) gfx_->fillRect(24, kHeaderH - 4, clockW, 4, k.accent);
+  int x = 24 + clockW + 32;
   // WiFi as four signal bars.
   const view::Signal sig = s.wifi ? view::wifiSignal(s.wifiRssi) : view::Signal::None;
   const int bars = sig == view::Signal::Good ? 4 : sig == view::Signal::Fair ? 3 : sig == view::Signal::Poor ? 1 : 0;

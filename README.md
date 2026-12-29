@@ -25,7 +25,7 @@ The same app as the Core2, with its own screens. `tab5.ini` is a separate file b
 with the same names as the Core2's: it keeps its own tools in `~/.platformio-tab5`. The code that differs is in
 `src/hw/core2/` and `src/hw/tab5/`.
 
-- **Screen:** its own 1280x720 screens in the three themes (`src/ui/wide/`), worked by touch: the tab bar at the bottom
+- **Screen:** its own 1280x720 screens in the HUD and Neon themes (`src/ui/wide/`; `theme = classic` shows HUD), worked by touch: the tab bar at the bottom
   replaces the Core2's buttons. Once a second only the header, the blinking marks and the charging cells are redrawn.
 - **Power:** treated as always on USB. It does not sleep, show its own battery level or shut down on low battery yet.
 - **Bluetooth and WiFi** run on the Tab5's ESP32-C6. Its firmware should be ESP-Hosted 2.13.1: `experiments/tab5-ble`
@@ -533,14 +533,15 @@ The tool's own checks run without a device:
 
 ## Fonts and licences
 
-Neon's smooth fonts are subsets of two fonts under the SIL Open Font License 1.1 (OFL), converted to
+The smooth fonts (Neon, and both themes on the Tab5) are subsets of three fonts under the SIL Open Font License 1.1 (OFL), converted to
 VLW by `tools/make_vlw.py`. The original TTFs and their licence texts are in `tools/fonts/`; the
-subsets are in `src/ui/fonts/*.h` and so in the firmware.
+subsets are in `src/ui/fonts/*.h` and `src/ui/wide/fonts/*.h` and so in the firmware.
 
 | Font | Copyright (from its licence text) | Reserved Font Name |
 | --- | --- | --- |
-| Orbitron, weight 700 | 2018 The Orbitron Project Authors | `Orbitron` |
+| Orbitron, weights 500 (Tab5) and 700 | 2018 The Orbitron Project Authors | `Orbitron` |
 | Rajdhani Bold | 2014 Indian Type Foundry | none |
+| Share Tech Mono (Tab5) | 2012 Carrois Type Design, Ralph du Carrois | `Share` |
 
 What the OFL 1.1 text says for these subsets if the firmware is distributed:
 
@@ -550,7 +551,7 @@ What the OFL 1.1 text says for these subsets if the firmware is distributed:
   (conditions 1 and 2), and they stay under the OFL (condition 5).
 - Each copy must contain the copyright notice and the licence, as stand-alone text files, readable
   headers or metadata the user can easily view (condition 2): ship `tools/fonts/OFL-Orbitron.txt`
-  and `tools/fonts/OFL-Rajdhani.txt` with a firmware binary.
+  and `tools/fonts/OFL-Rajdhani.txt` with a firmware binary, and `tools/fonts/OFL-ShareTechMono.txt` with the Tab5's.
 - No Modified Version may use a Reserved Font Name without written permission from the copyright
   holder; this applies only to the primary font name as presented to the users (condition 3). So,
   without that permission, the Orbitron subsets must not be presented to users as "Orbitron". The

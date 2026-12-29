@@ -46,6 +46,7 @@ void WideUi::drawEmpty() {
 
 // Two batteries: a tall card each.
 void WideUi::drawPairOfCards(const Model& m) {
+  if (skin_->hud) return hudPairOfCards(m);
   constexpr int kCardW = (kW - 3 * kMargin) / 2, kPad = 28;
   for (int i = 0; i < 2; i++) {
     const BatteryView& b = m.batteries[i];
@@ -71,6 +72,7 @@ void WideUi::drawPairOfCards(const Model& m) {
 
 // Three or four batteries: a 2x2 grid.
 void WideUi::drawGrid(const Model& m) {
+  if (skin_->hud) return hudGrid(m);
   constexpr int kCardW = (kW - 3 * kMargin) / 2, kCardH = (kBottom - kTop - kMargin) / 2, kPad = 24;
   const int n = std::min<int>(m.batteries.size(), kMaxBatteries);
   for (int i = 0; i < kMaxBatteries; i++) {
@@ -93,17 +95,12 @@ void WideUi::drawGrid(const Model& m) {
   }
 }
 
-// One battery: everything the BMS reports, on one screen.
-void WideUi::drawDetail(const Model& m, int idx) {
-  const BatteryView& b = m.batteries[idx];
+void WideUi::neonBatteryPanel(const BatteryView& b, const Model& m, int width) {
   const BatteryReading& r = b.reading;
   const bool k = b.hasReading;
-  const uint16_t col = linkDown(b) ? skin_->grey : skin_->text;
-
-  constexpr int kLeftW = 620;
-  card(kMargin, kTop, kLeftW, kBottom - kTop);
+  card(kMargin, kTop, width, kBottom - kTop);
   battery(b, m, kMargin + 28, kTop + 40, 130, 488, true);
-  const int x = kMargin + 190, right = kMargin + kLeftW - 24;
+  const int x = kMargin + 190, right = kMargin + width - 24;
   text(title(), fit(title(), b.entry.name, right - x), x, kTop + 30, skin_->accent);
   int ix = x;
   if (k && r.full_ah > 0) ix += text(small(), fmt("%.1f / %.1f Ah", r.remaining_ah, r.full_ah), ix, kTop + 72, skin_->label) + 24;
@@ -119,6 +116,18 @@ void WideUi::drawDetail(const Model& m, int idx) {
   }
   gfx_->fillRect(x, kTop + 336, right - x, 2, skin_->edge);
   for (int v = 0; v < 4; v++) value(b, m, v, x + v % 2 * 210, kTop + 366 + v / 2 * 90);
+}
+
+// One battery: everything the BMS reports, on one screen.
+void WideUi::drawDetail(const Model& m, int idx) {
+  const BatteryView& b = m.batteries[idx];
+  const BatteryReading& r = b.reading;
+  const bool k = b.hasReading;
+  const uint16_t col = linkDown(b) ? skin_->grey : skin_->text;
+
+  constexpr int kLeftW = 620;
+  if (skin_->hud) hudGaugePanel(b, m, kMargin, kTop, kLeftW, kBottom - kTop);
+  else neonBatteryPanel(b, m, kLeftW);
 
   constexpr int kCx = kMargin * 2 + kLeftW, kCw = kW - kMargin - kCx, kPad = 24;
   const int px = kCx + kPad, pw = kCw - 2 * kPad;

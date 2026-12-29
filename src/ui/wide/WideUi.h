@@ -31,7 +31,8 @@ class WideUi {
   void showSplash(const std::string& status);
   Hit hitAt(int x, int y) const;
   M5Canvas* canvas() { return canvas_; }
-  bool animates(ThemeId) const { return true; }
+  bool animates(ThemeId t) const { return t == ThemeId::Neon; }
+  static bool shows(ThemeId t) { return t != ThemeId::Classic; }  // Classic is the Core2's only
 
  private:
   M5Canvas* canvas_ = nullptr;
@@ -65,6 +66,7 @@ class WideUi {
   void battery(const BatteryView& b, const Model& m, int x, int y, int w, int h, bool vertical);
   void pulseCell(const PulseCell& c, int level);
   int soc(const BatteryView& b, bool blinkOn, int x, int capTop, bool large);
+  void directionMark(const BatteryView& b, bool blinkOn, int x, int y, int w, int h);
   void value(const BatteryView& b, const Model& m, int which, int x, int y);
   void cells(const BatteryView& b, const Model& m, int x, int y, int w, int h, int cols);
   void stats(const BatteryView& b, int x, int y, int w);
@@ -74,10 +76,23 @@ class WideUi {
   void drawEmpty();
   void drawPairOfCards(const Model& m);
   void drawGrid(const Model& m);
+  void neonBatteryPanel(const BatteryView& b, const Model& m, int width);
   void drawDetail(const Model& m, int idx);
   void drawSettings(const Model& m);
   void drawPair(const Model& m);
   void drawSetup(const Model& m);
+  // HUD (WideHud.cpp)
+  void hudPanel(int x, int y, int w, int h, uint16_t col);
+  void gauge(int cx, int cy, int r, int thick, int socPct, uint16_t col);
+  void socGauge(const BatteryView& b, bool blinkOn, int cx, int cy, int r, int thick);
+  int hudState(const BatteryView& b, int right, int capTop);
+  void hudInfo(const BatteryView& b, int x, int capTop, bool centred);
+  void hudValue(const std::string& label, const std::string& num, const std::string& unit, uint16_t col, int x, int y, int room);
+  void hudValues(const BatteryView& b, const Model& m, int x, int y, int pitch, int room);
+  void hudTime(const BatteryView& b, int x, int y, int room);
+  void hudPairOfCards(const Model& m);
+  void hudGrid(const Model& m);
+  void hudGaugePanel(const BatteryView& b, const Model& m, int x, int y, int w, int h);
   void row(int x, int y, int w, const char* label, const std::string& value, Action down, Action up, int arg = 0);
   void toggle(int x, int y, int w, const char* label, bool on, Action a);
 };

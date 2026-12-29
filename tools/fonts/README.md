@@ -12,3 +12,20 @@ python tools/make_vlw.py tools/fonts/Rajdhani-Bold.ttf src/ui/fonts/rajdhani_bol
 python tools/make_vlw.py tools/fonts/Rajdhani-Bold.ttf src/ui/fonts/rajdhani_bold_44.h kRajdhaniBold44 --px 44 --chars "0123456789%-"
 python tools/make_vlw.py tools/fonts/Rajdhani-Bold.ttf src/ui/fonts/rajdhani_bold_80.h kRajdhaniBold80 --px 80 --chars "0123456789%-"
 ```
+
+The Tab5's larger fonts, in `src/ui/wide/fonts/` (Share Tech Mono has the Reserved Font Name "Share"):
+
+```
+python tools/make_vlw.py tools/fonts/Orbitron-wght.ttf src/ui/wide/fonts/orbitron_bold_18.h kOrbitronBold18 --px 18 --wght 700
+python tools/make_vlw.py tools/fonts/Orbitron-wght.ttf src/ui/wide/fonts/orbitron_bold_30.h kOrbitronBold30 --px 30 --wght 700
+python tools/make_vlw.py tools/fonts/Orbitron-wght.ttf src/ui/wide/fonts/orbitron_medium_36.h kOrbitronMedium36 --px 36 --wght 500
+python tools/make_vlw.py tools/fonts/Orbitron-wght.ttf src/ui/wide/fonts/orbitron_medium_54.h kOrbitronMedium54 --px 54 --wght 500 --chars "0123456789%-+.:>hmFULIDE "
+python tools/make_vlw.py tools/fonts/Orbitron-wght.ttf src/ui/wide/fonts/orbitron_medium_100.h kOrbitronMedium100 --px 100 --wght 500 --chars "0123456789-"
+python tools/make_vlw.py tools/fonts/Rajdhani-Bold.ttf src/ui/wide/fonts/rajdhani_bold_28.h kRajdhaniBold28 --px 28
+python tools/make_vlw.py tools/fonts/Rajdhani-Bold.ttf src/ui/wide/fonts/rajdhani_bold_42.h kRajdhaniBold42 --px 42
+python tools/make_vlw.py tools/fonts/Rajdhani-Bold.ttf src/ui/wide/fonts/rajdhani_bold_64.h kRajdhaniBold64 --px 64 --chars "0123456789%-+.:>hmFULIDE "
+python tools/make_vlw.py tools/fonts/Rajdhani-Bold.ttf src/ui/wide/fonts/rajdhani_bold_170.h kRajdhaniBold170 --px 170 --chars "0123456789-"
+python tools/make_vlw.py tools/fonts/ShareTechMono-Regular.ttf src/ui/wide/fonts/sharetechmono_20.h kShareTechMono20 --px 20
+python tools/make_vlw.py tools/fonts/ShareTechMono-Regular.ttf src/ui/wide/fonts/sharetechmono_26.h kShareTechMono26 --px 26
+python tools/make_vlw.py tools/fonts/ShareTechMono-Regular.ttf src/ui/wide/fonts/sharetechmono_34.h kShareTechMono34 --px 34
+```

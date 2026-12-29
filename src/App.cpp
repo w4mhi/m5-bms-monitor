@@ -449,7 +449,7 @@ void App::registerCommands() {
       unitOverride_.reset();
       if (settings_.display.temp_unit != want) handleAction(ui::Action::ToggleTempUnit, 0);
     } else if (w == "theme") {
-      const ThemeId want = v == "classic" ? ThemeId::Classic : v == "neon" ? ThemeId::Neon : ThemeId::Hud;
+      const ThemeId want = v == "classic" && ui::ActiveUi::shows(ThemeId::Classic) ? ThemeId::Classic : v == "neon" ? ThemeId::Neon : ThemeId::Hud;
       themeOverride_.reset();
       for (int i = 0; i < 3 && settings_.display.theme != want; i++) handleAction(ui::Action::NextTheme, 0);
     } else {

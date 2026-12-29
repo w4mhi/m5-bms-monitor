@@ -186,7 +186,8 @@ void App::handleAction(ui::Action a, int arg) {
       model_.confirmRemove = false;
       break;
     case Action::NextTheme:  // steps from the theme on screen, so a tap also ends a demo theme
-      s.display.theme = nextTheme(themeOverride_.value_or(s.display.theme));
+      s.display.theme = nextTheme(themeShown());
+      if (!ui::ActiveUi::shows(s.display.theme)) s.display.theme = nextTheme(s.display.theme);
       themeOverride_.reset();
       touchSettings();
       break;
@@ -320,7 +321,7 @@ void App::renderPulse() {
 
 view::Shown App::shown() const {
   return {static_cast<int>(model_.screen), model_.view, model_.cellsPage,
-          themeOverride_.value_or(settings_.display.theme)};
+          themeShown()};
 }
 
 int App::pulseAt(uint32_t ms) const {
@@ -354,7 +355,7 @@ bool App::visibleCharging() const {
 void App::updateModel(uint32_t nowMs) {
   const int64_t now = time(nullptr);
   model_.settings = &settings_;
-  model_.theme = themeOverride_.value_or(settings_.display.theme);
+  model_.theme = themeShown();
   model_.unit = unitOverride_.value_or(settings_.display.temp_unit);
   model_.batteries.clear();
   model_.demo = demoCount_.has_value();
