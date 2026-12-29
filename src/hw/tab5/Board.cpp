@@ -2,6 +2,7 @@
 #include <M5Unified.h>
 #include <SD.h>
 #include <SPI.h>
+#include <esp32-hal-ldo.h>
 #include <hal/usb_serial_jtag_ll.h>
 
 namespace bms::board {
@@ -31,6 +32,9 @@ ScreenMap screenMap() { return {kStripW, 0, 3}; }
 bool drawsButtons() { return true; }
 
 bool mountSd() {
+  // The slot's pins are powered by the P4's LDO_VO4, as in M5Stack's firmware. It stays on.
+  static esp_ldo_channel_handle_t power = nullptr;
+  if (!power && ldoAcquireChannel(4, 3300, false, &power) != ESP_OK) Serial.println("sd: LDO_VO4 not available");
   SPI.begin(kSdClk, kSdMiso, kSdMosi, kSdCs);
   return SD.begin(kSdCs, SPI, 25000000);
 }

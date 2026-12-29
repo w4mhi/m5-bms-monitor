@@ -31,7 +31,7 @@ with the same names as the Core2's: it keeps its own tools in `~/.platformio-tab
   shows the version (`info`) and can update it (`c6update`; the steps are in its `src/main.cpp`).
 - **Connects to a weak battery** sometimes fail and are retried, for up to about 15 s per try of a poll. The console
   prints `ble: ... connect attempt N failed`.
-- **SD card:** not tested on the Tab5 yet; without a card the settings stay in flash.
+- **SD card:** works as on the Core2, also when inserted while running (it is picked up at the next reading).
 
 ## First use
 
