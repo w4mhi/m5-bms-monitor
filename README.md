@@ -548,7 +548,7 @@ The tool's own checks run without a device:
 
 ## Fonts and licences
 
-The smooth fonts (Neon, and all themes on the Tab5) are subsets of four fonts under the SIL Open Font License 1.1 (OFL), converted to
+The smooth fonts (Neon, and all themes on the Tab5) are subsets of five fonts under the SIL Open Font License 1.1 (OFL), converted to
 VLW by `tools/make_vlw.py`. The original TTFs and their licence texts are in `tools/fonts/`; the
 subsets are in `src/ui/fonts/*.h` and `src/ui/wide/fonts/*.h` and so in the firmware.
 
