@@ -2,7 +2,7 @@
 
 Firmware for an M5Stack Core2 that reads Eco-Worthy LiFePO4 batteries over Bluetooth,
 shows them on the touchscreen, logs every reading to the SD card, and publishes to
-Home Assistant over MQTT.
+Home Assistant over MQTT. It also runs on an M5Stack Tab5, on USB power (see [Tab5](#tab5)).
 
 Design: `docs/superpowers/specs/2026-12-17-m5-bms-monitor-design.md`
 
@@ -14,6 +14,24 @@ pio run -e core2 -t upload --upload-port /dev/cu.usbserial-XXXX
 ```
 
 Upload runs at 230400 baud; faster speeds corrupt transfers through this Mac's driver.
+
+## Tab5
+
+```bash
+pio run -c tab5.ini -t upload --upload-port /dev/cu.usbmodemXXXX
+```
+
+The same app and screens as the Core2. `tab5.ini` is a separate file because its platform (pioarduino) has packages
+with the same names as the Core2's: it keeps its own tools in `~/.platformio-tab5`. The code that differs is in
+`src/hw/core2/` and `src/hw/tab5/`.
+
+- **Screen:** the 320x240 picture at 3x, with the buttons A, B, C drawn in the strip on its left, A on top.
+- **Power:** treated as always on USB. It does not sleep, show its own battery level or shut down on low battery yet.
+- **Bluetooth and WiFi** run on the Tab5's ESP32-C6. Its firmware should be ESP-Hosted 2.13.1: `experiments/tab5-ble`
+  shows the version (`info`) and can update it (`c6update`; the steps are in its `src/main.cpp`).
+- **Connects to a weak battery** sometimes fail and are retried, for up to about 15 s per try of a poll. The console
+  prints `ble: ... connect attempt N failed`.
+- **SD card:** not tested on the Tab5 yet; without a card the settings stay in flash.
 
 ## First use
 
@@ -433,9 +451,10 @@ Device id `<device>` is the last three bytes of the ESP32 MAC in hex (6 characte
 | --- | --- |
 | `status` | wake reason, firmware, SD / WiFi / MQTT state, USB, battery %, next poll, heap, render times of the last 16 full frames (`frame last/max N/M ms`) and of the last 16 Neon pulse-only frames (`pulse last/max N/M ms`), per-battery readings and alerts |
 | `poll` | read all batteries now |
+| `tap <x> <y>` | tap that point of the 320x240 picture, as a finger would (debug) |
 | `shot` | dump the screen (used by `tools/screenshot.py`); refused while a setup page is open. Drawn with the ▼ shown and the Neon pulse at its resting level (or the `demo pulse` level), so the same screen gives the same picture |
 | `shot raw` | dump the screen as the last frame left it, without drawing a new one (refused while a setup page is open); it first prints `shot raw: last frame full` (or `pulse-only`) and that frame's pulse level (`-1`: the resting level). Checks the Neon pulse-only frames (debug) |
-| `portal` | open the setup hotspot |
+| `portal [off]` | open the setup hotspot; `off` closes the setup page |
 | `web` | open the setup page on your WiFi (prints `web: not on WiFi` and opens nothing when not connected) |
 | `buzz` | sound the alert (ignores mute) |
 | `power` | raw power readings: PMIC type, USB, VBUS, battery, AXP192 ACIN/VBUS (debug) |
@@ -549,7 +568,10 @@ The original flash is in `firmware-backup/` (not in git; checksum in `SHA256SUMS
 
 ```bash
 esptool --port /dev/cu.usbserial-XXXX --baud 230400 write-flash 0 firmware-backup/core2-factory-20261217.bin
+esptool --port /dev/cu.usbmodemXXXX --baud 1500000 write-flash 0 firmware-backup/tab5-original-20261228.bin   # Tab5
 ```
+
+The Tab5 file does not cover its ESP32-C6, which was updated from ESP-Hosted 1.4.1 to 2.13.1 on 2026-12-28.
 
 ## Protocol reference
 
