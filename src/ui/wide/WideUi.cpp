@@ -278,6 +278,10 @@ void WideUi::cells(const BatteryView& b, const Model& m, int x, int y, int w, in
     const int bx = cx + 126, bw = colW - 32 - 126;
     if (bw < 20) continue;
     const float part = hi > lo ? std::max(0.0f, std::min(1.0f, static_cast<float>(mv - lo) / (hi - lo))) : 0;
+    if (skin_->meter) {
+      meterBulbs(bx, cy + small().cap / 2, bw, part, linkDown(b) ? 0 : out ? 2 : 1);
+      continue;
+    }
     if (skin_->hud) {
       const int segs = bw / 13;
       chrome::segBar(*gfx_, bx, cy + 2, bw, 14, segs, std::max(1, static_cast<int>(lround(part * segs))),

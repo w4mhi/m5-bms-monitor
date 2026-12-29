@@ -88,8 +88,11 @@ class WideUi {
   void meterTick(int cx, int cy, float a, int r0, int r1, float halfWidth);
   void meterNeedle(int cx, int cy, int len, int hub, float a);
   void chargeDial(const BatteryView& b, const Model& m, int x, int y, int w, int h, int minor, int labels);
-  void meterLamp(const BatteryView& b, const Font& f, const std::string& label, int x, int mid);
+  void meterLight(int x, int y, int w, int h, bool dull);
+  void finishDial(const BatteryView& b, int x, int y, int w, int h, int lampX, int lampMid);
+  void meterLamp(const BatteryView& b, int x, int mid);
   int drums(const Font& f, const std::string& s, int x, int y, int bw, int bh, bool dim, int align);
+  void meterBulbs(int x, int mid, int w, float part, int state);
   void bankStrip(const Model& m, int h);
   void meterPairOfCards(const Model& m);
   void meterGrid(const Model& m);
