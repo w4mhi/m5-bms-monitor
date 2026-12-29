@@ -52,6 +52,7 @@ void test_defaults_when_empty() {
   TEST_ASSERT_EQUAL(5, s.interval_min);
   TEST_ASSERT_EQUAL_STRING("PST8PDT,M3.2.0,M11.1.0", s.timezone.c_str());
   TEST_ASSERT_FALSE(s.mute);
+  TEST_ASSERT_TRUE(s.touch_feedback);
   TEST_ASSERT_EQUAL(60, s.display.brightness_pct);
   TEST_ASSERT_EQUAL(120, s.display.dim_after_s);
   TEST_ASSERT_EQUAL(20, s.alerts.soc_low_pct);
@@ -211,9 +212,10 @@ void test_theme_and_temp_unit_defaults_and_parse() {
   Settings d = Settings::fromIni(Ini::parse(""));
   TEST_ASSERT_TRUE(d.display.theme == ThemeId::Hud);
   TEST_ASSERT_TRUE(d.display.temp_unit == TempUnit::C);
-  Settings s = Settings::fromIni(Ini::parse("[display]\ntheme = Classic\ntemp_unit = f\n"));
-  TEST_ASSERT_TRUE(s.display.theme == ThemeId::Classic);
+  Settings s = Settings::fromIni(Ini::parse("[display]\ntheme = Meter\ntemp_unit = f\n"));
+  TEST_ASSERT_TRUE(s.display.theme == ThemeId::Meter);
   TEST_ASSERT_TRUE(s.display.temp_unit == TempUnit::F);
+  TEST_ASSERT_TRUE(Settings::fromIni(Ini::parse("[display]\ntheme = classic\n")).display.theme == ThemeId::Hud);  // removed
   Settings u = Settings::fromIni(Ini::parse("[display]\ntheme = glass\ntemp_unit = K\n"));
   TEST_ASSERT_TRUE(u.display.theme == ThemeId::Hud);
   TEST_ASSERT_TRUE(u.display.temp_unit == TempUnit::C);
@@ -221,14 +223,16 @@ void test_theme_and_temp_unit_defaults_and_parse() {
 
 void test_theme_and_temp_unit_round_trip() {
   Settings s;
-  s.display.theme = ThemeId::Classic;
+  s.display.theme = ThemeId::Meter;
   s.display.temp_unit = TempUnit::F;
+  s.touch_feedback = false;
   Ini ini;
   s.toIni(ini);
-  TEST_ASSERT_EQUAL_STRING("classic", ini.get("display", "theme").c_str());
+  TEST_ASSERT_EQUAL_STRING("meter", ini.get("display", "theme").c_str());
   TEST_ASSERT_EQUAL_STRING("F", ini.get("display", "temp_unit").c_str());
   Settings back = Settings::fromIni(Ini::parse(ini.serialize()));
-  TEST_ASSERT_TRUE(back.display.theme == ThemeId::Classic);
+  TEST_ASSERT_TRUE(back.display.theme == ThemeId::Meter);
+  TEST_ASSERT_FALSE(back.touch_feedback);
   TEST_ASSERT_TRUE(back.display.temp_unit == TempUnit::F);
   Settings h;
   Ini ini2;
@@ -244,11 +248,19 @@ void test_neon_theme() {
   s.toIni(ini);
   TEST_ASSERT_EQUAL_STRING("neon", ini.get("display", "theme").c_str());
   TEST_ASSERT_TRUE(nextTheme(ThemeId::Hud) == ThemeId::Neon);
-  TEST_ASSERT_TRUE(nextTheme(ThemeId::Neon) == ThemeId::Classic);
-  TEST_ASSERT_TRUE(nextTheme(ThemeId::Classic) == ThemeId::Hud);
+  TEST_ASSERT_TRUE(nextTheme(ThemeId::Neon) == ThemeId::Meter);
+  TEST_ASSERT_TRUE(nextTheme(ThemeId::Meter) == ThemeId::Nixie);
+  TEST_ASSERT_TRUE(nextTheme(ThemeId::Nixie) == ThemeId::Matrix);
+  TEST_ASSERT_TRUE(nextTheme(ThemeId::Matrix) == ThemeId::Hud);
+  TEST_ASSERT_TRUE(Settings::fromIni(Ini::parse("[display]\ntheme = matrix\n")).display.theme == ThemeId::Matrix);
+  TEST_ASSERT_EQUAL_STRING("Matrix", themeLabel(ThemeId::Matrix));
+  TEST_ASSERT_TRUE(Settings::fromIni(Ini::parse("[display]\ntheme = nixie\n")).display.theme == ThemeId::Nixie);
+  TEST_ASSERT_EQUAL_STRING("Nixie", themeLabel(ThemeId::Nixie));
+  TEST_ASSERT_TRUE(Settings::fromIni(Ini::parse("[display]\ntheme = meter\n")).display.theme == ThemeId::Meter);
+  TEST_ASSERT_EQUAL_STRING("meter", themeName(ThemeId::Meter));
+  TEST_ASSERT_EQUAL_STRING("Meter", themeLabel(ThemeId::Meter));
   TEST_ASSERT_EQUAL_STRING("Neon", themeLabel(ThemeId::Neon));
   TEST_ASSERT_EQUAL_STRING("HUD", themeLabel(ThemeId::Hud));
-  TEST_ASSERT_EQUAL_STRING("Classic", themeLabel(ThemeId::Classic));
 }
 
 int main() {

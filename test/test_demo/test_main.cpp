@@ -66,7 +66,7 @@ void test_parse_batteries_and_off() {
 }
 
 void test_parse_theme() {
-  const ThemeId ids[] = {ThemeId::Hud, ThemeId::Neon, ThemeId::Classic};
+  const ThemeId ids[] = {ThemeId::Hud, ThemeId::Neon, ThemeId::Meter, ThemeId::Nixie, ThemeId::Matrix};
   for (ThemeId id : ids) {
     const DemoCommand c = parse({"theme", themeName(id)});
     assertKind(Kind::Theme, c);
@@ -78,6 +78,7 @@ void test_parse_theme() {
   TEST_ASSERT_TRUE(off.off);
   assertKind(Kind::Usage, parse({"theme"}));
   assertKind(Kind::Usage, parse({"theme", "blue"}));
+  assertKind(Kind::Usage, parse({"theme", "classic"}));  // removed
 }
 
 void test_parse_unit() {

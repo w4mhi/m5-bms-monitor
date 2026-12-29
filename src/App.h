@@ -13,6 +13,7 @@
 #include "hw/PowerManager.h"
 #include "hw/SettingsStore.h"
 #include "hw/WifiManager.h"
+#include "ui/ActiveUi.h"
 #include "ui/Ui.h"
 
 namespace bms {
@@ -38,7 +39,7 @@ class App {
   WifiManager wifi_;
   Portal portal_;
   MqttPublisher mqtt_;
-  ui::Ui ui_;
+  ui::ActiveUi ui_;
   ui::Model model_;
   std::map<std::string, BatteryState> states_;  // by MAC
   int64_t nextPollEpoch_ = 0;
@@ -52,6 +53,7 @@ class App {
   bool csvOk_ = true;
   bool ntpStarted_ = false;
   bool portalWasActive_ = false;
+  bool pressShown_ = false;        // a touched area is lit up (Tab5) until its release
   bool waitRelease_ = false;       // touch wake: ignore input until the finger is up
   bool settingsDirty_ = false;     // stepper changes not yet saved
   uint32_t settingsChangedMs_ = 0;
@@ -61,6 +63,7 @@ class App {
   view::Shown lastFullShown_;       // and what it showed (view::pulseOnlyFrame)
   bool lastFramePulseOnly_ = false;  // `shot raw` says which kind of frame it dumps
   FrameStats frameStats_;       // render() times of full frames
+  FrameStats tickFrameStats_;   // of frames where only time had passed (renderTick)
   FrameStats pulseFrameStats_;  // and of pulse-only frames (renderPulse)
   bool ignoringWakeTouch_ = false;  // the press that wakes the screen must not act as a tap
   uint32_t wakeTouchMs_ = 0;
@@ -69,6 +72,9 @@ class App {
   // The `demo` overrides (src/core/DemoData.h parseDemoCommand): this boot only, none is saved.
   std::optional<int> demoCount_;          // demo <0-4>: that many fake batteries, no polls; empty when demo is off
   std::optional<ThemeId> themeOverride_;  // demo theme
+  ThemeId themeShown() const {
+    return themeOverride_.value_or(settings_.display.theme);
+  }
   std::optional<TempUnit> unitOverride_;  // demo unit
   websetup::Mode demoSetup_ = websetup::Mode::Off;  // demo banner: the setup screen with placeholders, no portal
   std::optional<int> pulseOverride_;      // demo pulse: the Neon pulse held at this level (0..255)
@@ -97,6 +103,7 @@ class App {
   void registerCommands();
   // AppUi.cpp
   void handleInput();
+  void confirmPress(bool touchPressed);
   void handleAction(ui::Action action, int arg);
   void goOverview();  // the first view, no cells page, nothing armed
   void back();
@@ -106,6 +113,7 @@ class App {
   void closeSetup();  // CLOSE on the setup screen: ends `demo banner`, else stops the portal
   void adjustLimit(int index, int dir);
   void render();               // a full frame; draws nothing while the console `splash` hold is on
+  bool renderTick();  // a frame where only time has passed; false when it takes a full one
   void renderPulse();          // a pulse-only frame (view::pulseOnlyFrame), else a full one
   view::Shown shown() const;   // what a frame would show now
   int pulseAt(uint32_t ms) const;  // Model::pulse for a frame at ms (view::framePulse)

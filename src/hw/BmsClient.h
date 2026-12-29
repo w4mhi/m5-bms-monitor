@@ -13,7 +13,9 @@ struct PollResult {
   int8_t rssi = 0;
 };
 
-// Connects, sends 0x00, 0x21, 0x22, disconnects. Blocks; about 25 s at worst.
+void beginBluetooth();
+
+// Connects, sends 0x00, 0x21, 0x22, disconnects. Blocks; about 25 s at worst (Tab5: about 35 s).
 PollResult pollBattery(const BatteryEntry& battery);
 
 }  // namespace bms

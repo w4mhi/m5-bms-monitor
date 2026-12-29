@@ -1,8 +1,14 @@
-# M5 Core2 BMS Monitor
+# M5 BMS Monitor
 
-Firmware for an M5Stack Core2 that reads Eco-Worthy LiFePO4 batteries over Bluetooth,
+Firmware for the M5Stack Core2 and Tab5 that reads Eco-Worthy LiFePO4 batteries over Bluetooth,
 shows them on the touchscreen, logs every reading to the SD card, and publishes to
-Home Assistant over MQTT.
+Home Assistant over MQTT. The Tab5 version runs on USB power for now (see [Tab5](#tab5)).
+
+| Tab5, Nixie | Core2, Meter |
+| --- | --- |
+| ![Tab5 with two batteries in the Nixie theme](docs/screens/tab5/nixie-2-batteries.png) | ![Core2 with two batteries in the Meter theme](docs/screens/meter/demo2.png) |
+
+There are five [themes](#themes) on both: HUD, Neon, Meter, Nixie and Matrix.
 
 Design: `docs/superpowers/specs/2026-12-17-m5-bms-monitor-design.md`
 
@@ -14,6 +20,39 @@ pio run -e core2 -t upload --upload-port /dev/cu.usbserial-XXXX
 ```
 
 Upload runs at 230400 baud; faster speeds corrupt transfers through this Mac's driver.
+
+## Tab5
+
+```bash
+pio run -c tab5.ini -t upload --upload-port /dev/cu.usbmodemXXXX
+```
+
+The same app as the Core2, with its own screens. `tab5.ini` is a separate file because its platform (pioarduino) has packages
+with the same names as the Core2's: it keeps its own tools in `~/.platformio-tab5`. The code that differs is in
+`src/hw/core2/` and `src/hw/tab5/`; the dials, tubes and LED dots in `src/ui/retro/` are shared by both.
+
+- **Screen:** its own 1280x720 screens in the HUD, Neon, Meter, Nixie and Matrix themes (`src/ui/wide/`).
+  They are worked by touch: the tab bar at the bottom replaces the Core2's buttons. Once a second only the header, the blinking marks and the charging cells are redrawn.
+- **Power:** treated as always on USB. It does not sleep, show its own battery level or shut down on low battery yet.
+- **Bluetooth and WiFi** run on the Tab5's ESP32-C6. Its firmware should be ESP-Hosted 2.13.1: `experiments/tab5-ble`
+  shows the version (`info`) and can update it (`c6update`; the steps are in its `src/main.cpp`).
+- **Connects to a weak battery** sometimes fail and are retried, for up to about 15 s per try of a poll. The console
+  prints `ble: ... connect attempt N failed`.
+- **SD card:** works as on the Core2, also when inserted while running (it is picked up at the next reading).
+
+### Tab5 themes
+
+Settings → Theme steps through them: HUD → Neon → Meter → Nixie → Matrix. The pictures show demo batteries.
+
+| | Two batteries | One battery | Three or four |
+| --- | --- | --- | --- |
+| HUD | ![HUD, 2 batteries](docs/screens/tab5/hud-2-batteries.png) | ![HUD, 1 battery](docs/screens/tab5/hud-1-battery.png) | ![HUD, 4 batteries](docs/screens/tab5/hud-4-batteries.png) |
+| Neon | ![Neon, 2 batteries](docs/screens/tab5/neon-2-batteries.png) | ![Neon, 1 battery](docs/screens/tab5/neon-1-battery.png) | ![Neon, 4 batteries](docs/screens/tab5/neon-4-batteries.png) |
+| Meter | ![Meter, 2 batteries](docs/screens/tab5/meter-2-batteries.png) | ![Meter, 1 battery](docs/screens/tab5/meter-1-battery.png) | ![Meter, 4 batteries](docs/screens/tab5/meter-4-batteries.png) |
+| Nixie | ![Nixie, 2 batteries](docs/screens/tab5/nixie-2-batteries.png) | ![Nixie, 1 battery](docs/screens/tab5/nixie-1-battery.png) | ![Nixie, 4 batteries](docs/screens/tab5/nixie-4-batteries.png) |
+| Matrix | ![Matrix, 2 batteries](docs/screens/tab5/matrix-2-batteries.png) | ![Matrix, 1 battery](docs/screens/tab5/matrix-1-battery.png) | ![Matrix, 4 batteries](docs/screens/tab5/matrix-4-batteries.png) |
+
+To take them again: `demo theme <name>`, `demo 2` or `demo 4` and `ui view <n>` on the console, then `tools/screenshot.py`.
 
 ## First use
 
@@ -84,7 +123,7 @@ startup screen for 15 s without a restart, for screenshots:
 
 ## Buttons and screens
 
-The three buttons are labelled on the bar at the bottom of the HUD screen.
+The three buttons are labelled on the bar at the bottom of the screen.
 
 | Button | On the battery views | On the menus |
 | --- | --- | --- |
@@ -92,9 +131,12 @@ The three buttons are labelled on the bar at the bottom of the HUD screen.
 | B (MODE) | short press: open the menu (Settings). Hold 1 s: refresh now | CLOSE: back to the views |
 | C | NEXT: next view | NEXT: the other settings page (Settings only) |
 
+- **Touch feedback:** a press that does something gives a short buzz; holding MODE buzzes again when the refresh
+  starts. The Tab5 has no vibration motor: it clicks softly and lights up what is touched. Settings → Touch
+  feedback turns the buzz or click off.
 - **Views:** with 2 or more batteries, the first view is the overview of all of them, followed by
   one view per battery; PREV and NEXT wrap around. With 1 battery there is only its own view.
-  The overview shows 2 batteries as two panels, 3 or 4 as a grid; tap a panel to open that battery.
+  The overview shows 2 batteries as two panels, 3 or 4 as a grid (rows in Neon and Matrix); tap a panel to open that battery.
 - **Cells page:** tap the gauge on a battery view to see its cells (min, max, spread, cycles, SOH).
   Tap the cell list again to return to the gauge. PREV and NEXT leave the cells page for the
   previous or next view (with one battery they go back to its gauge).
@@ -103,22 +145,31 @@ The three buttons are labelled on the bar at the bottom of the HUD screen.
 - **No batteries paired:** the screen says `NO BATTERIES PAIRED` and `TAP TO PAIR`; tap the
   screen to open Pair.
 - **Settings:** page 1 has Interval, Brightness, Theme and Temperature; page 2 has MQTT, Alert
-  sound, Pair, Alerts and Network. Theme cycles HUD, Neon and Classic (see [Themes](#themes)).
+  sound, Touch feedback, Pair, Alerts and Network. Theme steps through all five (see [Themes](#themes)).
   Temperature switches the screens between °C and °F. The log file, the MQTT messages and the limits in `config.ini` stay in °C.
 
 ## Themes
 
-Three looks, one set of buttons and views. Pick one in Settings page 1 → Theme (each tap goes
-to the next: HUD → Neon → Classic), or set `theme = hud | neon | classic` under `[display]` in
+On the Core2 (the Tab5 has [its own set](#tab5-themes)): five looks, one set of buttons and views. Pick one in Settings page 1 → Theme (each tap goes
+to the next: HUD → Neon → Meter → Nixie → Matrix), or set `theme = hud | neon | meter | nixie | matrix` under `[display]` in
 `config.ini`. The default is `hud`. `temp_unit = C | F` is in the same section.
 
 - **HUD:** the default; the header and battery states below describe it.
 - **Neon:** the same information in a synthwave look with smooth fonts.
-- **Classic:** the previous look. With one battery it opens on the battery detail screen.
+- **Meter:** old needle instruments with an amber bulb behind the dial, counter drums, and a row of small bulbs per cell. The
+  red zone of the dial ends at the "charge below" limit.
+- **Nixie:** glowing digits in glass tubes. The small tube shows + charging, - discharging, and is dark when idle.
+- **Matrix:** 5x7 LED dots, green charging or idle, amber discharging, red with an alert.
 
-| HUD | Neon | Classic |
+| HUD | Neon |
+| --- | --- |
+| ![HUD, 2 batteries](docs/screens/hud/demo2.png) | ![Neon, 2 batteries](docs/screens/neon/demo2.png) |
+
+| Meter | Nixie | Matrix |
 | --- | --- | --- |
-| ![HUD, 2 batteries](docs/screens/hud/demo2.png) | ![Neon, 2 batteries](docs/screens/neon/demo2.png) | ![Classic, 2 batteries](docs/screens/classic/demo2.png) |
+| ![Meter, 2 batteries](docs/screens/meter/demo2.png) | ![Nixie, 2 batteries](docs/screens/nixie/demo2.png) | ![Matrix, 2 batteries](docs/screens/matrix/demo2.png) |
+| ![Meter, 1 battery](docs/screens/meter/demo1.png) | ![Nixie, 1 battery](docs/screens/nixie/demo1.png) | ![Matrix, 1 battery](docs/screens/matrix/demo1.png) |
+| ![Meter, 4 batteries](docs/screens/meter/demo4.png) | ![Nixie, 4 batteries](docs/screens/nixie/demo4.png) | ![Matrix, 4 batteries](docs/screens/matrix/demo4.png) |
 
 All demo screens side by side: [HUD](docs/designs/hud-demo-screens.png),
 [Neon](docs/designs/neon-demo-screens.png).
@@ -136,7 +187,7 @@ Neon screens:
 
 Colours: a battery is green at SOC 50 % or more, amber below, red on any alert, grey with no link.
 The Bluetooth signal (`BT -67dBm`) is blue when good, amber when fair, red when poor in HUD and
-Neon (Classic does not show it).
+Neon.
 
 Neon pulses the charging segment of the battery. It does this only on USB power, with the screen at
 full brightness, and with a charging battery on a battery view. While it pulses, the whole screen is
@@ -146,7 +197,7 @@ unaffected, and the segment stays at its resting level (partly lit). Screenshots
 draw it at the resting level, so the same screen gives the same picture; `demo pulse <0-255|off>`
 holds it at another level.
 
-For screenshots, `demo theme <hud|neon|classic|off>` draws in a theme and `demo unit <C|F|off>`
+For screenshots, `demo theme <hud|neon|meter|nixie|matrix|off>` draws in a theme and `demo unit <C|F|off>`
 the temperatures in °C or °F, both without saving, and `tools/demo_sheet.py --theme` captures a
 whole sheet (see [Serial console](#serial-console)). The `fonts` command checks the embedded Neon
 fonts. They are VLW files made from OFL-licensed fonts by `tools/make_vlw.py`; the commands are in
@@ -159,12 +210,11 @@ Left to right:
 - **Clock:** amber `--:--` until the clock is valid.
 - **WiFi icon:** grey when not connected; otherwise green at -60 dBm or stronger, amber from -72 up to
   (not including) -60, red below -72. While a setup page is open, HUD and Neon show `WEB SETUP` or `SETUP HOTSPOT` at the right of
-  the header; Classic shows `SETUP` in its status bar.
+  the header.
 - **M:** MQTT, shown only when MQTT is enabled; green when connected, red when not.
 - **Device battery:** the Core2's own battery with its percentage (`--` if unreadable). The icon and
   the percentage are green at 50 % or more, amber from 20 to 49 %, red below 20 % (the label colour
-  when unreadable). A cyan bolt in front of it means USB power. Neon uses the same colours; Classic
-  colours the `USB 100%` (or `BAT 42%`) part of its status bar the same way.
+  when unreadable). A cyan bolt in front of it means USB power. Neon uses the same colours.
 - **NO SD** in red when the card is missing or logging fails.
 - **Right side:** busy text while the device works (`SCANNING...`, `READING <name>...`) in
   cyan; the menu name (`SETTINGS 1/2`, `ALERTS`, `PAIR`) on menus; on the overview `NET +x.x W`
@@ -201,7 +251,7 @@ including) -75, red below -88, and `BT --` in grey when unknown.
 
 ### Charge and discharge mark
 
-Every battery screen of every theme shows a large mark next to each battery's charge %, so a glance
+Every battery screen of HUD and Neon shows a large mark next to each battery's charge %, so a glance
 tells which battery is discharging:
 
 | Mark | When |
@@ -210,14 +260,15 @@ tells which battery is discharging:
 | ▼, blinking (1 s on, 1 s off) | discharging, current at most -0.10 A |
 | none | idle, `NO LINK` or no reading yet |
 
-The mark takes the battery's colour (the table above; in Classic, the colour of its %), so a low
+The mark takes the battery's colour (the table above), so a low
 battery that is discharging shows a red blinking ▼. Where it is:
 
 - **HUD:** under the % in each gauge (2 batteries), under `SOC` (one battery), right of the % in the
   3-4 battery grid, after the title on the cells page.
 - **Neon:** right of the big % (one battery), left of it (2 batteries), between the mini battery and
   the % (3-4 batteries), after the title on the cells page.
-- **Classic:** left of the % on each battery card, after the name on the detail screen.
+
+Meter shows it with the colour of the lamp, Nixie with the +/- tube and Matrix with the colour of the whole battery; none blinks.
 
 The small `▲ CHG` / `▼ DIS` labels and Neon's state pill stay and do not blink (on the Neon
 2-battery overview the pill shows `▼ DIS` / `▲ CHG` instead of the long word when the name would not
@@ -264,6 +315,7 @@ out-of-range numbers are clamped. Booleans accept `true/false`, `1/0`, `yes/no`,
 interval_min = 5
 timezone = PST8PDT,M3.2.0,M11.1.0
 mute = false
+touch_feedback = true
 
 [display]
 theme = hud
@@ -306,7 +358,8 @@ addr_type = 0
 | `general` | `interval_min` | 5 | 1-60 (the on-screen stepper offers 1, 2, 5, 10, 15, 30, 60) |
 | `general` | `timezone` | `PST8PDT,M3.2.0,M11.1.0` | POSIX TZ string; empty keeps the default |
 | `general` | `mute` | false | boolean; the Settings screen shows it as "Alert sound" |
-| `display` | `theme` | `hud` | `hud`, `neon` or `classic`; anything else falls back to `hud` |
+| `general` | `touch_feedback` | true | boolean; each press gives a short buzz (Core2) or click (Tab5) |
+| `display` | `theme` | `hud` | `hud`, `neon`, `meter`, `nixie` or `matrix`; anything else falls back to `hud` |
 | `display` | `temp_unit` | `C` | `C` or `F` for the screens; anything else falls back to `C`. Logs, MQTT and the `temp_high_c` limit stay in °C |
 | `display` | `brightness` | 60 | 5-100 (%) |
 | `display` | `dim_after_s` | 120 | 0-86400; 0 = never dim |
@@ -431,13 +484,15 @@ Device id `<device>` is the last three bytes of the ESP32 MAC in hex (6 characte
 
 | Command | Does |
 | --- | --- |
-| `status` | wake reason, firmware, SD / WiFi / MQTT state, USB, battery %, next poll, heap, render times of the last 16 full frames (`frame last/max N/M ms`) and of the last 16 Neon pulse-only frames (`pulse last/max N/M ms`), per-battery readings and alerts |
+| `status` | wake reason, firmware, SD / WiFi / MQTT state, USB, battery %, next poll, heap, render times of the last 16 full frames (`frame last/max N/M ms`), of the Tab5's once-a-second partial frames (`tick last/max N/M ms`) and of the last 16 Neon pulse-only frames (`pulse last/max N/M ms`), per-battery readings and alerts |
 | `poll` | read all batteries now |
+| `tap <x> <y>` | tap that point of the screen, as a finger would (debug) |
 | `shot` | dump the screen (used by `tools/screenshot.py`); refused while a setup page is open. Drawn with the ▼ shown and the Neon pulse at its resting level (or the `demo pulse` level), so the same screen gives the same picture |
 | `shot raw` | dump the screen as the last frame left it, without drawing a new one (refused while a setup page is open); it first prints `shot raw: last frame full` (or `pulse-only`) and that frame's pulse level (`-1`: the resting level). Checks the Neon pulse-only frames (debug) |
-| `portal` | open the setup hotspot |
+| `portal [off]` | open the setup hotspot; `off` closes the setup page |
 | `web` | open the setup page on your WiFi (prints `web: not on WiFi` and opens nothing when not connected) |
 | `buzz` | sound the alert (ignores mute) |
+| `touch` | the touch feedback once: a buzz or a click (ignores the setting) |
 | `power` | raw power readings: PMIC type, USB, VBUS, battery, AXP192 ACIN/VBUS (debug) |
 | `power sim <0-100\|off>` | only the low-battery rule sees "on battery at N %" (debug): on USB too, so it shows "Battery low - plug me in" and powers off after ~20 s; the device never deep-sleeps on real USB, and dimming, status bar and MQTT keep the real values. Not saved, not kept over deep sleep or reboot; `off` ends it and resets the count |
 | `sleep <s>` | deep sleep for 1-86400 s through the battery sleep path (debug) |
@@ -445,11 +500,11 @@ Device id `<device>` is the last three bytes of the ESP32 MAC in hex (6 characte
 | `demo <0-4\|off>` | show 0-4 fake batteries for screenshots (`demo 0`: none, the `NO BATTERIES PAIRED` screen); no polling, so nothing is logged or published, and Pair, Remove and Network are blocked (debug). `demo off` also ends `demo banner` and `demo pulse` |
 | `fonts` | check the embedded Neon fonts: glyph count and height of each, or `fallback` for a font that did not load and is drawn in the built-in 8x16 font (debug) |
 | `splash [text]` | show the [startup screen](#startup-screen) with that step text (default `Starting`) for 15 s; the screen does not redraw meanwhile and `shot` dumps it; any touch or button ends it (debug, for screenshots) |
-| `demo theme <hud\|neon\|classic\|off>` | draw in that theme until `demo theme off` or a restart; not saved (debug, for screenshots) |
+| `demo theme <hud\|neon\|meter\|nixie\|matrix\|off>` | draw in that theme until `demo theme off` or a restart; not saved (debug, for screenshots) |
 | `demo unit <C\|F\|off>` | show temperatures in that unit until `demo unit off` or a restart; not saved (debug, for screenshots). While it is on, the Settings Temperature row shows the override, and a tap there saves the unit and ends the override |
 | `demo banner <on\|home\|off>` | draw the setup screen with placeholders (`on`: the hotspot; `home`: the page on your WiFi at `192.168.1.50`; password or code `00000000`), without starting a server or changing WiFi, until `demo banner off`, CLOSE (the middle button), `demo off` or a restart; it never shows a real secret. Never commit its screenshot (debug) |
 | `demo pulse <0-255\|off>` | hold the Neon charging pulse at that level (0 unlit, 255 fully lit) until `demo pulse off`, the next `demo <0-4\|off>` or a restart (debug, for screenshots) |
-| `ui ...` | jump the screen: `ui view <n> [cells]`, `ui settings <0\|1>`, `ui alerts`, `ui pair`; `ui unit <C\|F>` and `ui theme <hud\|neon\|classic>` change the setting and save it to `config.ini`, ending a `demo unit` or `demo theme` (debug) |
+| `ui ...` | jump the screen: `ui view <n> [cells]`, `ui settings <0\|1>`, `ui alerts`, `ui pair`; `ui unit <C\|F>` and `ui theme <hud\|neon\|meter\|nixie\|matrix>` change the setting and save it to `config.ini`, ending a `demo unit` or `demo theme` (debug) |
 
 Opening the serial port resets the Core2. Anything that depends on the boot or on an earlier
 command must run in one `serial_cmd.py` call: `--listen` waits for the boot first, then each
@@ -486,11 +541,10 @@ its real batteries and its saved theme without another restart. Options:
   never on the sheet. No shot shows the setup screen. The sheet is written only when all nine sheet
   shots were taken, and the output PNG may be left out with `--only`.
 - `--screens DIR`: keep the individual PNGs (`<shot>.png`) in DIR.
-- `--theme hud|neon|classic`: draw the shots in that theme (`demo theme`, not saved); the sheet
-  title names the theme unless `--title` is given. A comma-separated list (`--theme hud,neon,classic`)
+- `--theme hud|neon|meter|nixie|matrix`: draw the shots in that theme (`demo theme`, not saved); the sheet
+  title names the theme unless `--title` is given. A comma-separated list (`--theme hud,neon,meter`)
   takes every theme's shots in the same session; it needs `--screens DIR`, writes
-  `DIR/<theme>/<shot>.png` and lays out no sheet (use `--from DIR/<theme>` afterwards). Classic has
-  no cells page: its `cells` shot is the detail screen of the first battery.
+  `DIR/<theme>/<shot>.png` and lays out no sheet (use `--from DIR/<theme>` afterwards).
 - `--from DIR`: lay out PNGs already captured in DIR instead of capturing.
 - `--listen S` (default 10), `--wait S` after each command (default 2), `-v` to echo the device
   output (lines that may hold a password are hidden).
@@ -504,7 +558,7 @@ It needs pyserial and Pillow:
 python3 -m venv .venv && .venv/bin/pip install pyserial pillow
 .venv/bin/python tools/demo_sheet.py $PORT docs/designs/hud-demo-screens.png
 .venv/bin/python tools/demo_sheet.py $PORT --theme neon --only demo2,settings0 --screens shots --listen 12
-.venv/bin/python tools/demo_sheet.py $PORT --theme hud,neon,classic --screens shots --listen 12
+.venv/bin/python tools/demo_sheet.py $PORT --theme hud,neon,meter --screens shots --listen 12
 .venv/bin/python tools/demo_sheet.py --from DIR out.png   # lay out PNGs already captured in DIR
 ```
 
@@ -513,14 +567,17 @@ The tool's own checks run without a device:
 
 ## Fonts and licences
 
-Neon's smooth fonts are subsets of two fonts under the SIL Open Font License 1.1 (OFL), converted to
+The smooth fonts (Neon, Meter and Nixie, and all themes on the Tab5) are subsets of five fonts under the SIL Open Font License 1.1 (OFL), converted to
 VLW by `tools/make_vlw.py`. The original TTFs and their licence texts are in `tools/fonts/`; the
-subsets are in `src/ui/fonts/*.h` and so in the firmware.
+subsets are in `src/ui/fonts/*.h` and `src/ui/wide/fonts/*.h` and so in the firmware.
 
 | Font | Copyright (from its licence text) | Reserved Font Name |
 | --- | --- | --- |
-| Orbitron, weight 700 | 2018 The Orbitron Project Authors | `Orbitron` |
+| Orbitron, weights 500 (Tab5) and 700 | 2018 The Orbitron Project Authors | `Orbitron` |
 | Rajdhani Bold | 2014 Indian Type Foundry | none |
+| Josefin Sans | 2010 The Josefin Sans Project Authors | `Josefin Sans` |
+| Barlow Condensed SemiBold | 2017 The Barlow Project Authors | none |
+| Share Tech Mono (Tab5) | 2012 Carrois Type Design, Ralph du Carrois | `Share` |
 
 What the OFL 1.1 text says for these subsets if the firmware is distributed:
 
@@ -529,8 +586,9 @@ What the OFL 1.1 text says for these subsets if the firmware is distributed:
 - They may be bundled, redistributed and sold with software, but not sold by themselves
   (conditions 1 and 2), and they stay under the OFL (condition 5).
 - Each copy must contain the copyright notice and the licence, as stand-alone text files, readable
-  headers or metadata the user can easily view (condition 2): ship `tools/fonts/OFL-Orbitron.txt`
-  and `tools/fonts/OFL-Rajdhani.txt` with a firmware binary.
+  headers or metadata the user can easily view (condition 2): ship `OFL-Orbitron.txt`, `OFL-Rajdhani.txt`,
+  `OFL-BarlowCondensed.txt` and `OFL-JosefinSans.txt` from `tools/fonts/` with a firmware binary, and also
+  `OFL-ShareTechMono.txt` with the Tab5's.
 - No Modified Version may use a Reserved Font Name without written permission from the copyright
   holder; this applies only to the primary font name as presented to the users (condition 3). So,
   without that permission, the Orbitron subsets must not be presented to users as "Orbitron". The
@@ -549,7 +607,10 @@ The original flash is in `firmware-backup/` (not in git; checksum in `SHA256SUMS
 
 ```bash
 esptool --port /dev/cu.usbserial-XXXX --baud 230400 write-flash 0 firmware-backup/core2-factory-20261217.bin
+esptool --port /dev/cu.usbmodemXXXX --baud 1500000 write-flash 0 firmware-backup/tab5-original-20261228.bin   # Tab5
 ```
+
+The Tab5 file does not cover its ESP32-C6, which was updated from ESP-Hosted 1.4.1 to 2.13.1 on 2026-12-28.
 
 ## Protocol reference
 

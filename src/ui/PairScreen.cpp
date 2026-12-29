@@ -29,14 +29,23 @@ void Ui::drawPair(const Model& m) {
 
   int y = top_ + 38;
   c.setTextDatum(top_left);
+  const auto twoLines = [&](const std::string& a, const std::string& b) {  // one, where it fits
+    const std::string all = a + " " + b;
+    if (c.textWidth(all.c_str()) <= W - 16) {
+      c.drawString(all.c_str(), 8, y + 10);
+      return;
+    }
+    c.drawString(a.c_str(), 8, y + 10);
+    c.drawString(b.c_str(), 8, y + 34);
+  };
   if (!m.scanned) {
     c.setFont(pal_->label);
-    c.drawString("Tap Scan to look for batteries nearby.", 8, y + 10);
+    twoLines("Tap Scan to look", "for batteries nearby.");
     return;
   }
   if (m.found.empty()) {
     c.setFont(pal_->label);
-    c.drawString("Nothing found. Is the battery in range?", 8, y + 10);
+    twoLines("Nothing found.", "Is the battery in range?");
     return;
   }
   const int rowH = 30;
@@ -47,8 +56,7 @@ void Ui::drawPair(const Model& m) {
     const FoundDevice& f = m.found[i];
     const bool saved = m.settings && m.settings->findBattery(f.mac) >= 0;
     const int mid = y + (rowH) / 2;
-    if (pal_->squareButtons) c.fillRect(4, y, W - 8, rowH, pal_->panel);
-    else c.fillRoundRect(4, y, W - 8, rowH, 5, pal_->panel);
+    c.fillRect(4, y, W - 8, rowH, pal_->panel);
     // right column first so the name can be cut to the space left of the MAC
     c.setFont(&fonts::Font2);
     c.setTextDatum(middle_right);

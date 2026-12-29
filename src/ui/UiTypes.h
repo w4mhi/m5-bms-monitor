@@ -15,9 +15,10 @@ enum class Screen { View, Pair, Settings, Alerts };
 enum class Action {
   None, OpenDetail, OpenPair, OpenAlerts,
   StartScan, ToggleShowAll, AddFound, RemoveBattery,
-  IntervalDown, IntervalUp, BrightnessDown, BrightnessUp, ToggleMqtt, ToggleMute, StartPortal,
+  IntervalDown, IntervalUp, BrightnessDown, BrightnessUp, ToggleMqtt, ToggleMute, ToggleTouchFeedback, StartPortal,
   LimitDown, LimitUp,
-  ToggleCells, NextTheme, ToggleTempUnit, SettingsNextPage
+  ToggleCells, NextTheme, ToggleTempUnit, SettingsNextPage,
+  GoOverview, GoSettings, PollNow, CloseSetup  // the Tab5's tab bar: the Core2 has buttons for these
 };
 
 struct Hit {

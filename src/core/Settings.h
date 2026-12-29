@@ -40,11 +40,11 @@ struct MqttSettings {
   bool on_battery = false;
 };
 
-enum class ThemeId : uint8_t { Hud, Neon, Classic };
+enum class ThemeId : uint8_t { Hud, Neon, Meter, Nixie, Matrix };
 enum class TempUnit : uint8_t { C, F };
-const char* themeName(ThemeId t);      // "hud", "neon", "classic"
-const char* themeLabel(ThemeId t);     // "HUD", "Neon", "Classic"
-ThemeId nextTheme(ThemeId t);          // Hud -> Neon -> Classic -> Hud
+const char* themeName(ThemeId t);      // "hud", "neon", "meter", "nixie", "matrix"
+const char* themeLabel(ThemeId t);     // "HUD", "Neon", "Meter", "Nixie", "Matrix"
+ThemeId nextTheme(ThemeId t);          // Hud -> Neon -> Meter -> Nixie -> Matrix -> Hud
 const char* tempUnitName(TempUnit u);  // "C", "F"
 
 struct DisplaySettings {
@@ -60,6 +60,7 @@ struct Settings {
   int interval_min = 5;
   std::string timezone = "PST8PDT,M3.2.0,M11.1.0";
   bool mute = false;
+  bool touch_feedback = true;  // a short buzz (Core2) or click (Tab5) on each press
   DisplaySettings display;
   AlertLimits alerts;
   std::vector<BatteryEntry> batteries;

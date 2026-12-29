@@ -58,7 +58,9 @@ std::string normalizeMac(const std::string& mac) {
 const char* themeName(ThemeId t) {
   switch (t) {
     case ThemeId::Neon: return "neon";
-    case ThemeId::Classic: return "classic";
+    case ThemeId::Meter: return "meter";
+    case ThemeId::Nixie: return "nixie";
+    case ThemeId::Matrix: return "matrix";
     case ThemeId::Hud: break;
   }
   return "hud";
@@ -67,7 +69,9 @@ const char* themeName(ThemeId t) {
 const char* themeLabel(ThemeId t) {
   switch (t) {
     case ThemeId::Neon: return "Neon";
-    case ThemeId::Classic: return "Classic";
+    case ThemeId::Meter: return "Meter";
+    case ThemeId::Nixie: return "Nixie";
+    case ThemeId::Matrix: return "Matrix";
     case ThemeId::Hud: break;
   }
   return "HUD";
@@ -76,8 +80,10 @@ const char* themeLabel(ThemeId t) {
 ThemeId nextTheme(ThemeId t) {
   switch (t) {
     case ThemeId::Hud: return ThemeId::Neon;
-    case ThemeId::Neon: return ThemeId::Classic;
-    case ThemeId::Classic: break;
+    case ThemeId::Neon: return ThemeId::Meter;
+    case ThemeId::Meter: return ThemeId::Nixie;
+    case ThemeId::Nixie: return ThemeId::Matrix;
+    case ThemeId::Matrix: break;
   }
   return ThemeId::Hud;
 }
@@ -90,12 +96,15 @@ Settings Settings::fromIni(const Ini& ini) {
   const std::string tz = ini.get("general", "timezone");
   if (!tz.empty()) s.timezone = tz;
   s.mute = toBool(ini.get("general", "mute"), s.mute);
+  s.touch_feedback = toBool(ini.get("general", "touch_feedback"), s.touch_feedback);
 
   DisplaySettings& d = s.display;
   d.brightness_pct = clampi(toInt(ini.get("display", "brightness"), d.brightness_pct), 5, 100);
   d.dim_after_s = clampi(toInt(ini.get("display", "dim_after_s"), d.dim_after_s), 0, 86400);
   const std::string theme = lower(ini.get("display", "theme"));
-  d.theme = theme == "classic" ? ThemeId::Classic : theme == "neon" ? ThemeId::Neon : ThemeId::Hud;
+  d.theme = ThemeId::Hud;
+  for (ThemeId t : {ThemeId::Neon, ThemeId::Meter, ThemeId::Nixie, ThemeId::Matrix})
+    if (theme == themeName(t)) d.theme = t;
   d.temp_unit = lower(ini.get("display", "temp_unit")) == "f" ? TempUnit::F : TempUnit::C;
 
   AlertLimits& a = s.alerts;
@@ -141,6 +150,7 @@ void Settings::toIni(Ini& ini) const {
   ini.set("general", "interval_min", std::to_string(interval_min));
   ini.set("general", "timezone", timezone);
   ini.set("general", "mute", boolStr(mute));
+  ini.set("general", "touch_feedback", boolStr(touch_feedback));
 
   ini.set("display", "brightness", std::to_string(display.brightness_pct));
   ini.set("display", "dim_after_s", std::to_string(display.dim_after_s));

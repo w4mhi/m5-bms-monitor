@@ -1,6 +1,5 @@
 #include "App.h"
 #include <M5Unified.h>
-#include <NimBLEDevice.h>
 #include <esp_attr.h>
 #include <esp_heap_caps.h>
 #include <esp_mac.h>
@@ -13,6 +12,7 @@
 #include "core/LowBattery.h"
 #include "core/ViewMath.h"
 #include "hw/BmsClient.h"
+#include "hw/Board.h"
 #include "hw/Console.h"
 #include "hw/CsvLogger.h"
 #include "hw/Notifier.h"
@@ -64,9 +64,7 @@ std::string makeDeviceId() {
 }  // namespace
 
 void App::setup() {
-  Serial.begin(115200);  // M5.begin() leaves Serial uninitialised in this setup (verified on device)
-  auto cfg = M5.config();
-  M5.begin(cfg);
+  board::begin();
   M5.BtnB.setHoldThresh(1000);  // hold MODE 1 s = refresh now
   M5.Speaker.setVolume(160);
   power_.begin();
@@ -87,7 +85,7 @@ void App::setup() {
   timesync::beginFromRtc(settings_.timezone);
   mqtt_.setDeviceId(makeDeviceId());
   if (coldBoot) showSplash("Starting Bluetooth");
-  NimBLEDevice::init("BMS-Monitor");
+  beginBluetooth();
   syncStates();
   registerCommands();
 
@@ -184,7 +182,7 @@ void App::loop() {
     const bool pulseOnly = view::pulseOnlyFrame(animating_, dirty_, ui_.hasPulseCells(), lastFullShown_, shown(),
                                                 lastFullRenderMs_, nowMs);
     if (pulseOnly) renderPulse();
-    else render();
+    else if (dirty_ || !(lastFullShown_ == shown()) || !renderTick()) render();
   }
   delay(10);
 }
@@ -381,7 +379,7 @@ void App::registerCommands() {
     }
   });
   console::add("demo",
-               "demo <0-4|off> | theme <hud|neon|classic|off> | unit <C|F|off> | banner <on|home|off> | pulse <0-255|off>"
+               "demo <0-4|off> | theme <hud|neon|meter|nixie|matrix|off> | unit <C|F|off> | banner <on|home|off> | pulse <0-255|off>"
                " - for screenshots, not saved",
                [this](const console::Args& a) {
     endSplashHold();
@@ -389,7 +387,7 @@ void App::registerCommands() {
     const DemoCommand c = parseDemoCommand(a);
     switch (c.kind) {
       case Kind::Usage:
-        Serial.println("usage: demo <0-4|off> | demo theme <hud|neon|classic|off> | demo unit <C|F|off> | "
+        Serial.println("usage: demo <0-4|off> | demo theme <hud|neon|meter|nixie|matrix|off> | demo unit <C|F|off> | "
                        "demo banner <on|home|off> | demo pulse <0-255|off>");
         return;
       case Kind::Batteries:
@@ -429,7 +427,7 @@ void App::registerCommands() {
     }
     dirty_ = true;
   });
-  console::add("ui", "ui view <n> [cells] | settings <0|1> | alerts | pair | unit <C|F> | theme <hud|neon|classic>",
+  console::add("ui", "ui view <n> [cells] | settings <0|1> | alerts | pair | unit <C|F> | theme <hud|neon|meter|nixie|matrix>",
                [this](const console::Args& a) {
     endSplashHold();
     const std::string w = a.size() > 1 ? a[1] : "";
@@ -451,11 +449,13 @@ void App::registerCommands() {
       unitOverride_.reset();
       if (settings_.display.temp_unit != want) handleAction(ui::Action::ToggleTempUnit, 0);
     } else if (w == "theme") {
-      const ThemeId want = v == "classic" ? ThemeId::Classic : v == "neon" ? ThemeId::Neon : ThemeId::Hud;
+      ThemeId want = ThemeId::Hud;
+      for (ThemeId id : {ThemeId::Neon, ThemeId::Meter, ThemeId::Nixie, ThemeId::Matrix})
+        if (v == themeName(id)) want = id;
       themeOverride_.reset();
-      for (int i = 0; i < 3 && settings_.display.theme != want; i++) handleAction(ui::Action::NextTheme, 0);
+      for (int i = 0; i < 6 && settings_.display.theme != want; i++) handleAction(ui::Action::NextTheme, 0);
     } else {
-      Serial.println("usage: ui view <n> [cells] | settings <0|1> | alerts | pair | unit <C|F> | theme <hud|neon|classic>");
+      Serial.println("usage: ui view <n> [cells] | settings <0|1> | alerts | pair | unit <C|F> | theme <hud|neon|meter|nixie|matrix>");
       return;
     }
     dirty_ = true;
@@ -469,8 +469,9 @@ void App::registerCommands() {
     Serial.printf("  heap free %u  min free %u  largest internal block %u\n", static_cast<unsigned>(ESP.getFreeHeap()),
                   static_cast<unsigned>(ESP.getMinFreeHeap()),
                   static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
-    Serial.printf("  frame last/max %u/%u ms, pulse last/max %u/%u ms\n", static_cast<unsigned>(frameStats_.last()),
-                  static_cast<unsigned>(frameStats_.max()), static_cast<unsigned>(pulseFrameStats_.last()),
+    Serial.printf("  frame last/max %u/%u ms, tick last/max %u/%u ms, pulse last/max %u/%u ms\n", static_cast<unsigned>(frameStats_.last()),
+                  static_cast<unsigned>(frameStats_.max()), static_cast<unsigned>(tickFrameStats_.last()),
+                  static_cast<unsigned>(tickFrameStats_.max()), static_cast<unsigned>(pulseFrameStats_.last()),
                   static_cast<unsigned>(pulseFrameStats_.max()));
     for (const BatteryEntry& b : settings_.batteries) {
       const BatteryState& st = states_[b.mac];
@@ -484,6 +485,16 @@ void App::registerCommands() {
                     active.empty() ? "none" : active.c_str());
     }
   });
+  console::add("tap", "tap <x> <y> - tap the screen (debug)", [this](const console::Args& a) {
+    if (a.size() != 3) {
+      Serial.println("usage: tap <x> <y>");
+      return;
+    }
+    const ui::Hit hit = ui_.hitAt(atoi(a[1].c_str()), atoi(a[2].c_str()));
+    Serial.printf("tap: action %d arg %d\n", static_cast<int>(hit.action), hit.arg);
+    handleAction(hit.action, hit.arg);
+  });
+  console::add("touch", "touch       - the touch feedback: a buzz or a click", [](const console::Args&) { board::touchFeedback(); });
   console::add("poll", "poll        - read all batteries now", [this](const console::Args&) { pollRequested_ = true; });
   console::add("splash", "splash [text] - show the startup screen for 15 s (screenshots)", [this](const console::Args& a) {
     std::string text;
@@ -515,8 +526,9 @@ void App::registerCommands() {
     if (ui_.canvas()) dumpScreenshot(*ui_.canvas());
     else Serial.println("shot: no sprite (drawing direct)");
   });
-  console::add("portal", "portal      - start the setup hotspot", [this](const console::Args&) {
-    startSetup(websetup::Mode::Hotspot);
+  console::add("portal", "portal [off] - start the setup hotspot, or close the setup page", [this](const console::Args& a) {
+    if (a.size() > 1 && a[1] == "off") closeSetup();
+    else startSetup(websetup::Mode::Hotspot);
   });
   console::add("web", "web         - open the setup page on the home WiFi", [this](const console::Args&) {
     if (!wifi_.connected()) {
@@ -550,19 +562,7 @@ void App::registerCommands() {
     Serial.printf("pmic %d  onUsb %d  vbus %d mV  ext_out %d  batt %d mV %d mA  charging %d  level %d%%\n",
                   static_cast<int>(p.getType()), power_.onUsb(), p.getVBUSVoltage(), p.getExtOutput(),
                   p.getBatteryVoltage(), static_cast<int>(p.getBatteryCurrent()), p.isCharging(), static_cast<int>(p.getBatteryLevel()));
-    if (p.getType() == m5::Power_Class::pmic_axp192) {
-      Serial.printf("axp192  acin %d %.0f mV %.0f mA  vbus %d %.0f mV %.0f mA\n", p.Axp192.isACIN(),
-                    p.Axp192.getACINVoltage() * 1000, p.Axp192.getACINCurrent(), p.Axp192.isVBUS(),
-                    p.Axp192.getVBUSVoltage() * 1000, p.Axp192.getVBUSCurrent());
-    } else if (p.getType() == m5::Power_Class::pmic_axp2101) {
-      Serial.printf("axp2101  vbus %d %.0f mV\n", p.Axp2101.isVBUS(), p.Axp2101.getVBUSVoltage() * 1000);
-      if (p.Ina3221[0].isEnabled()) {
-        int32_t sh0 = 0, sh1 = 0;
-        p.Ina3221[0].getShuntMilliVoltage(0, &sh0);
-        p.Ina3221[0].getShuntMilliVoltage(1, &sh1);
-        Serial.printf("ina3221  shunt0 %ld  shunt1 %ld\n", static_cast<long>(sh0), static_cast<long>(sh1));
-      }
-    }
+    board::printPower();
   });
   console::add("sleep", "sleep <s>   - deep sleep as on battery (debug)", [this](const console::Args& a) {
     const int64_t secs = a.size() > 1 ? atoll(a[1].c_str()) : 0;
