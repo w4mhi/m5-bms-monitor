@@ -13,6 +13,7 @@
 #include "hw/PowerManager.h"
 #include "hw/SettingsStore.h"
 #include "hw/WifiManager.h"
+#include "ui/ActiveUi.h"
 #include "ui/Ui.h"
 
 namespace bms {
@@ -38,7 +39,7 @@ class App {
   WifiManager wifi_;
   Portal portal_;
   MqttPublisher mqtt_;
-  ui::Ui ui_;
+  ui::ActiveUi ui_;
   ui::Model model_;
   std::map<std::string, BatteryState> states_;  // by MAC
   int64_t nextPollEpoch_ = 0;
@@ -61,6 +62,7 @@ class App {
   view::Shown lastFullShown_;       // and what it showed (view::pulseOnlyFrame)
   bool lastFramePulseOnly_ = false;  // `shot raw` says which kind of frame it dumps
   FrameStats frameStats_;       // render() times of full frames
+  FrameStats tickFrameStats_;   // of frames where only time had passed (renderTick)
   FrameStats pulseFrameStats_;  // and of pulse-only frames (renderPulse)
   bool ignoringWakeTouch_ = false;  // the press that wakes the screen must not act as a tap
   uint32_t wakeTouchMs_ = 0;
@@ -106,6 +108,7 @@ class App {
   void closeSetup();  // CLOSE on the setup screen: ends `demo banner`, else stops the portal
   void adjustLimit(int index, int dir);
   void render();               // a full frame; draws nothing while the console `splash` hold is on
+  bool renderTick();  // a frame where only time has passed; false when it takes a full one
   void renderPulse();          // a pulse-only frame (view::pulseOnlyFrame), else a full one
   view::Shown shown() const;   // what a frame would show now
   int pulseAt(uint32_t ms) const;  // Model::pulse for a frame at ms (view::framePulse)

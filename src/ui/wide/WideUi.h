@@ -1,0 +1,85 @@
+#pragma once
+#include <M5GFX.h>
+#include <string>
+#include <vector>
+#include "ui/UiTypes.h"
+
+namespace bms::ui::wide {
+
+constexpr int kW = 1280, kH = 720;
+constexpr int kHeaderH = 64;             // y 0..63
+constexpr int kTop = 76, kBottom = 632;  // content rows kTop .. kBottom - 1
+constexpr int kBarY = 644;               // tab bar to the bottom
+
+struct Skin;  // a theme's colours
+struct Font;
+
+// The Tab5's screens. Draws a Model into a full-size sprite and sends only the tiles that changed to the panel.
+// Every control is a touch area (Hit): the tab bar replaces the Core2's buttons.
+class WideUi {
+ public:
+  WideUi() = default;
+  WideUi(const WideUi&) = delete;
+  WideUi& operator=(const WideUi&) = delete;
+  void begin();
+  void render(const Model& m);
+  // A frame where only time has passed since the last render(): redraws the header, the blinking marks and the pulsing
+  // cells. False when more of the screen depends on the time (an age, a countdown): render() then.
+  bool renderTick(const Model& m);
+  bool renderPulse(const Model& m);  // redraws only the pulsing battery cells; false without any
+  bool hasPulseCells() const { return canvas_ && !pulses_.empty(); }
+  void showSplash(const std::string& status);
+  Hit hitAt(int x, int y) const;
+  M5Canvas* canvas() { return canvas_; }
+  bool animates(ThemeId) const { return true; }
+
+ private:
+  M5Canvas* canvas_ = nullptr;
+  lgfx::LovyanGFX* gfx_ = nullptr;  // the sprite, or the display if the sprite could not be allocated
+  std::vector<uint16_t> shown_;     // what the panel shows, to find changed tiles
+  bool shownValid_ = false;
+  bool splashLogoDrawn_ = false;
+  std::vector<Hit> hits_;
+  std::vector<PulseCell> pulses_;
+  const Skin* skin_ = nullptr;
+
+  struct Mark {
+    int x, y, w, h;
+    uint16_t col;
+  };
+  std::vector<Mark> downMarks_;  // the blinking discharge marks
+  std::string timeText_;         // the ages and countdowns below the header, as last drawn
+
+  void push(int x = 0, int y = 0, int w = kW, int h = kH);  // the changed tiles in that area
+  static std::string timeText(const Model& m);
+  void addHit(int x, int y, int w, int h, Action a, int arg = 0) { hits_.push_back({x, y, w, h, a, arg}); }
+
+  // Text with its capitals' top row at capTop. align: 0 left of x, 1 centred on x, 2 ending at x. Returns the width.
+  int textW(const Font& f, const std::string& s);
+  int text(const Font& f, const std::string& s, int x, int capTop, uint16_t col, int align = 0);
+  std::string fit(const Font& f, const std::string& s, int maxW);
+  void button(int x, int y, int w, int h, const std::string& label, Action a, int arg = 0);
+  void button(int x, int y, int w, int h, const std::string& label, Action a, int arg, uint16_t edge, uint16_t col);
+  void card(int x, int y, int w, int h);
+  int pill(const BatteryView& b, const std::string& s, int right, int y);  // ends at `right`; returns its width
+  void battery(const BatteryView& b, const Model& m, int x, int y, int w, int h, bool vertical);
+  void pulseCell(const PulseCell& c, int level);
+  int soc(const BatteryView& b, bool blinkOn, int x, int capTop, bool large);
+  void value(const BatteryView& b, const Model& m, int which, int x, int y);
+  void cells(const BatteryView& b, const Model& m, int x, int y, int w, int h, int cols);
+  void stats(const BatteryView& b, int x, int y, int w);
+
+  void drawHeader(const Model& m);
+  void drawBar(const Model& m);
+  void drawEmpty();
+  void drawPairOfCards(const Model& m);
+  void drawGrid(const Model& m);
+  void drawDetail(const Model& m, int idx);
+  void drawSettings(const Model& m);
+  void drawPair(const Model& m);
+  void drawSetup(const Model& m);
+  void row(int x, int y, int w, const char* label, const std::string& value, Action down, Action up, int arg = 0);
+  void toggle(int x, int y, int w, const char* label, bool on, Action a);
+};
+
+}  // namespace bms::ui::wide

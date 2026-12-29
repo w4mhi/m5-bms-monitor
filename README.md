@@ -21,11 +21,12 @@ Upload runs at 230400 baud; faster speeds corrupt transfers through this Mac's d
 pio run -c tab5.ini -t upload --upload-port /dev/cu.usbmodemXXXX
 ```
 
-The same app and screens as the Core2. `tab5.ini` is a separate file because its platform (pioarduino) has packages
+The same app as the Core2, with its own screens. `tab5.ini` is a separate file because its platform (pioarduino) has packages
 with the same names as the Core2's: it keeps its own tools in `~/.platformio-tab5`. The code that differs is in
 `src/hw/core2/` and `src/hw/tab5/`.
 
-- **Screen:** the 320x240 picture at 3x, with the buttons A, B, C drawn in the strip on its left, A on top.
+- **Screen:** its own 1280x720 screens in the three themes (`src/ui/wide/`), worked by touch: the tab bar at the bottom
+  replaces the Core2's buttons. Once a second only the header, the blinking marks and the charging cells are redrawn.
 - **Power:** treated as always on USB. It does not sleep, show its own battery level or shut down on low battery yet.
 - **Bluetooth and WiFi** run on the Tab5's ESP32-C6. Its firmware should be ESP-Hosted 2.13.1: `experiments/tab5-ble`
   shows the version (`info`) and can update it (`c6update`; the steps are in its `src/main.cpp`).
@@ -449,9 +450,9 @@ Device id `<device>` is the last three bytes of the ESP32 MAC in hex (6 characte
 
 | Command | Does |
 | --- | --- |
-| `status` | wake reason, firmware, SD / WiFi / MQTT state, USB, battery %, next poll, heap, render times of the last 16 full frames (`frame last/max N/M ms`) and of the last 16 Neon pulse-only frames (`pulse last/max N/M ms`), per-battery readings and alerts |
+| `status` | wake reason, firmware, SD / WiFi / MQTT state, USB, battery %, next poll, heap, render times of the last 16 full frames (`frame last/max N/M ms`), of the Tab5's once-a-second partial frames (`tick last/max N/M ms`) and of the last 16 Neon pulse-only frames (`pulse last/max N/M ms`), per-battery readings and alerts |
 | `poll` | read all batteries now |
-| `tap <x> <y>` | tap that point of the 320x240 picture, as a finger would (debug) |
+| `tap <x> <y>` | tap that point of the screen, as a finger would (debug) |
 | `shot` | dump the screen (used by `tools/screenshot.py`); refused while a setup page is open. Drawn with the ▼ shown and the Neon pulse at its resting level (or the `demo pulse` level), so the same screen gives the same picture |
 | `shot raw` | dump the screen as the last frame left it, without drawing a new one (refused while a setup page is open); it first prints `shot raw: last frame full` (or `pulse-only`) and that frame's pulse level (`-1`: the resting level). Checks the Neon pulse-only frames (debug) |
 | `portal [off]` | open the setup hotspot; `off` closes the setup page |

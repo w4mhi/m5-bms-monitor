@@ -17,7 +17,8 @@ enum class Action {
   StartScan, ToggleShowAll, AddFound, RemoveBattery,
   IntervalDown, IntervalUp, BrightnessDown, BrightnessUp, ToggleMqtt, ToggleMute, StartPortal,
   LimitDown, LimitUp,
-  ToggleCells, NextTheme, ToggleTempUnit, SettingsNextPage
+  ToggleCells, NextTheme, ToggleTempUnit, SettingsNextPage,
+  GoOverview, GoSettings, PollNow, CloseSetup  // the Tab5's tab bar: the Core2 has buttons for these
 };
 
 struct Hit {

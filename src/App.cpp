@@ -182,7 +182,7 @@ void App::loop() {
     const bool pulseOnly = view::pulseOnlyFrame(animating_, dirty_, ui_.hasPulseCells(), lastFullShown_, shown(),
                                                 lastFullRenderMs_, nowMs);
     if (pulseOnly) renderPulse();
-    else render();
+    else if (dirty_ || !(lastFullShown_ == shown()) || !renderTick()) render();
   }
   delay(10);
 }
@@ -467,8 +467,9 @@ void App::registerCommands() {
     Serial.printf("  heap free %u  min free %u  largest internal block %u\n", static_cast<unsigned>(ESP.getFreeHeap()),
                   static_cast<unsigned>(ESP.getMinFreeHeap()),
                   static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
-    Serial.printf("  frame last/max %u/%u ms, pulse last/max %u/%u ms\n", static_cast<unsigned>(frameStats_.last()),
-                  static_cast<unsigned>(frameStats_.max()), static_cast<unsigned>(pulseFrameStats_.last()),
+    Serial.printf("  frame last/max %u/%u ms, tick last/max %u/%u ms, pulse last/max %u/%u ms\n", static_cast<unsigned>(frameStats_.last()),
+                  static_cast<unsigned>(frameStats_.max()), static_cast<unsigned>(tickFrameStats_.last()),
+                  static_cast<unsigned>(tickFrameStats_.max()), static_cast<unsigned>(pulseFrameStats_.last()),
                   static_cast<unsigned>(pulseFrameStats_.max()));
     for (const BatteryEntry& b : settings_.batteries) {
       const BatteryState& st = states_[b.mac];
@@ -482,7 +483,7 @@ void App::registerCommands() {
                     active.empty() ? "none" : active.c_str());
     }
   });
-  console::add("tap", "tap <x> <y> - tap the 320x240 picture (debug)", [this](const console::Args& a) {
+  console::add("tap", "tap <x> <y> - tap the screen (debug)", [this](const console::Args& a) {
     if (a.size() != 3) {
       Serial.println("usage: tap <x> <y>");
       return;

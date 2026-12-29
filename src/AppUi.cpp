@@ -4,7 +4,6 @@
 #include "core/DemoData.h"
 #include "core/ViewMath.h"
 #include "hw/BmsScanner.h"
-#include "hw/Board.h"
 #include "hw/TimeSync.h"
 
 namespace bms {
@@ -50,6 +49,10 @@ void App::handleInput() {
   }
   if (model_.status.setup.mode != websetup::Mode::Off) {  // the setup screen: CLOSE (middle) only, no taps
     if (M5.BtnB.wasClicked()) closeSetup();
+    if (M5.Touch.getCount() > 0) {  // the Tab5 draws CLOSE as a touch area
+      const auto& t = M5.Touch.getDetail();
+      if (t.wasClicked() && ui_.hitAt(t.x, t.y).action == ui::Action::CloseSetup) closeSetup();
+    }
     return;
   }
   const bool onView = model_.screen == ui::Screen::View;
@@ -68,9 +71,8 @@ void App::handleInput() {
   }
   if (M5.Touch.getCount() > 0) {
     const auto& t = M5.Touch.getDetail();
-    const ScreenMap map = board::screenMap();
-    if (t.wasClicked() && map.contains(t.x, t.y)) {
-      const ui::Hit hit = ui_.hitAt(map.toPictureX(t.x), map.toPictureY(t.y));
+    if (t.wasClicked() && t.y < M5.Display.height()) {
+      const ui::Hit hit = ui_.hitAt(t.x, t.y);
       handleAction(hit.action, hit.arg);
     }
   }
@@ -196,6 +198,20 @@ void App::handleAction(ui::Action a, int arg) {
     case Action::SettingsNextPage:
       model_.settingsPage = (model_.settingsPage + 1) % 2;
       break;
+    case Action::GoOverview:
+      if (settingsDirty_) flushSettings();
+      goOverview();
+      break;
+    case Action::GoSettings:
+      model_.confirmRemove = false;
+      openMenu();
+      break;
+    case Action::PollNow:
+      pollRequested_ = true;
+      break;
+    case Action::CloseSetup:
+      closeSetup();
+      break;
   }
   dirty_ = true;
 }
@@ -277,6 +293,16 @@ void App::render() {
   lastFullShown_ = shown();
   lastFramePulseOnly_ = false;
   dirty_ = false;
+}
+
+bool App::renderTick() {
+  const uint32_t startMs = millis();
+  updateModel(startMs);
+  if (!ui_.renderTick(model_)) return false;
+  lastRenderMs_ = lastFullRenderMs_ = startMs;
+  lastFramePulseOnly_ = false;
+  tickFrameStats_.add(millis() - startMs);
+  return true;
 }
 
 void App::renderPulse() {

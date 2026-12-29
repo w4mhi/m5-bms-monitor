@@ -12,10 +12,6 @@ void begin() {
   M5.begin(cfg);
 }
 
-ScreenMap screenMap() { return {}; }
-
-bool drawsButtons() { return false; }
-
 bool mountSd() { return SD.begin(GPIO_NUM_4, SPI, 25000000); }
 
 bool readUsb() {

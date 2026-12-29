@@ -5,11 +5,13 @@
 #include <esp32-hal-ldo.h>
 #include <hal/usb_serial_jtag_ll.h>
 
+// M5GFX copies each smooth-font glyph to the stack before drawing it: about 10 KB for one of the 170 px digits, more
+// than the default 8 KB stack holds.
+SET_LOOP_TASK_STACK_SIZE(32 * 1024);
+
 namespace bms::board {
 namespace {
 
-// 1280x720: the picture at 3x is 960x720, which leaves 320 px for the buttons.
-constexpr int kStripW = 320;
 constexpr int kSdClk = 43, kSdMiso = 39, kSdMosi = 44, kSdCs = 42;
 
 }  // namespace
@@ -21,15 +23,9 @@ void begin() {
   while (usb_serial_jtag_ll_rxfifo_data_available()) usb_serial_jtag_ll_read_rxfifo(stale, sizeof stale);
   auto cfg = M5.config();
   M5.begin(cfg);  // also powers the ESP32-C6 (WiFi, Bluetooth) through the IO expander
-  // Rotation 3 puts the end of the panel's long side on the left. M5Unified reads that end as the buttons A, B, C,
-  // which then run from top to bottom.
   M5.Display.setRotation(3);
-  M5.setTouchButtonHeight(kStripW);
+  M5.setTouchButtonHeight(0);  // no touch strip as buttons A, B, C: the screens draw their own controls
 }
-
-ScreenMap screenMap() { return {kStripW, 0, 3}; }
-
-bool drawsButtons() { return true; }
 
 bool mountSd() {
   // The slot's pins are powered by the P4's LDO_VO4, as in M5Stack's firmware. It stays on.
