@@ -278,6 +278,10 @@ void WideUi::cells(const BatteryView& b, const Model& m, int x, int y, int w, in
     const int bx = cx + 126, bw = colW - 32 - 126;
     if (bw < 20) continue;
     const float part = hi > lo ? std::max(0.0f, std::min(1.0f, static_cast<float>(mv - lo) / (hi - lo))) : 0;
+    if (skin_->nixie) {
+      neonBar(bx, cy + small().cap / 2 - 8, bw, 16, part, linkDown(b) ? 0 : out ? 2 : 1);
+      continue;
+    }
     if (skin_->meter) {
       meterBulbs(bx, cy + small().cap / 2, bw, part, linkDown(b) ? 0 : out ? 2 : 1);
       continue;
@@ -297,10 +301,24 @@ void WideUi::cells(const BatteryView& b, const Model& m, int x, int y, int w, in
 // MIN, MAX and SPREAD of the cells, spread over w.
 void WideUi::stats(const BatteryView& b, int x, int y, int w) {
   const bool k = b.hasReading && b.reading.cell_count > 0;
-  const std::string v[] = {k ? fmt("%.3f V", b.reading.cellMinMv() / 1000.0f) : "--",
+  std::string v[] = {k ? fmt("%.3f V", b.reading.cellMinMv() / 1000.0f) : "--",
                            k ? fmt("%.3f V", b.reading.cellMaxMv() / 1000.0f) : "--",
                            k ? fmt("%u mV", b.reading.cellSpreadMv()) : "--"};
   static const char* const kLabels[] = {"MIN", "MAX", "SPREAD"};
+  if (skin_->nixie) {  // a wide font: the space goes evenly between the three
+    int sum = 0;
+    for (int i = 0; i < 3; i++) sum += textW(tag(), kLabels[i]) + 10 + textW(small(), v[i]);
+    if (k && w - sum < 40) {  // too tight: the volts go without their unit
+      sum -= textW(small(), v[0]) + textW(small(), v[1]);
+      for (int i = 0; i < 2; i++) v[i].resize(v[i].size() - 2), sum += textW(small(), v[i]);
+    }
+    for (int i = 0; i < 3; i++) {
+      x += text(tag(), kLabels[i], x, y + 5, skin_->label) + 10;
+      const bool over = i == 2 && !linkDown(b) && b.alerts.isActive(AlertKind::CellSpread);
+      x += text(small(), v[i], x, y, linkDown(b) ? skin_->grey : over ? skin_->red : skin_->text) + (w - sum) / 2;
+    }
+    return;
+  }
   const bool wide = !linkDown(b) && b.alerts.isActive(AlertKind::CellSpread);
   for (int i = 0; i < 3; i++) {
     const int cx = x + i * w / 3;
@@ -337,7 +355,10 @@ void WideUi::drawHeader(const Model& m) {
   // Meter's overviews have it in the strip at the bottom.
   const bool strip = k.meter && m.screen == Screen::View && s.setup.mode == websetup::Mode::Off &&
                      view::shownBattery(m.view, m.batteries.size()) < 0;
-  if (!m.batteries.empty() && !strip) right -= text(title(), view::netText(powers), right, cap, k.text, 2) + 40;
+  if (!m.batteries.empty() && !strip) {
+    const std::string net = view::netText(powers);
+    right -= (k.nixie ? glowText(title(), net, right, cap, k.bg, false, 2) : text(title(), net, right, cap, k.text, 2)) + 40;
+  }
   if (s.setup.mode != websetup::Mode::Off) return;
   if (!s.busy.empty()) text(small(), chrome::upper(s.busy), right, 23, k.accent, 2);
   else if (!m.demo && !m.batteries.empty())
@@ -366,11 +387,14 @@ void WideUi::drawBar(const Model& m) {
   gfx_->fillRect(0, kBarY, kW, kH - kBarY, skin_->card);
   gfx_->fillRect(0, kBarY, kW, 2, skin_->rule);
   const int count = static_cast<int>(tabs.size());
+  bool tight = false;  // Nixie's wide letters: all labels smaller when one would touch the next
+  for (const Tab& t : tabs) tight = tight || (skin_->nixie && textW(small(), t.label) > kW / count - 32);
+  const Font& f = tight ? tag() : small();
   for (int i = 0; i < count; i++) {
     const int x = i * kW / count, w = (i + 1) * kW / count - x;
     if (tabs[i].on) gfx_->fillRect(x + 16, kBarY, w - 32, 5, skin_->accent);
     if (i > 0) gfx_->fillRect(x, kBarY + 20, 2, kH - kBarY - 40, skin_->rule);
-    text(small(), fit(small(), tabs[i].label, w - 24), x + w / 2, kBarY + (kH - kBarY - small().cap) / 2,
+    text(f, fit(f, tabs[i].label, w - 24), x + w / 2, kBarY + (kH - kBarY - f.cap) / 2,
          tabs[i].on ? skin_->accent : skin_->text, 1);
     addHit(x, kBarY, w, kH - kBarY, tabs[i].action, tabs[i].arg);
   }

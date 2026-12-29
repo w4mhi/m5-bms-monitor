@@ -13,7 +13,8 @@ python tools/make_vlw.py tools/fonts/Rajdhani-Bold.ttf src/ui/fonts/rajdhani_bol
 python tools/make_vlw.py tools/fonts/Rajdhani-Bold.ttf src/ui/fonts/rajdhani_bold_80.h kRajdhaniBold80 --px 80 --chars "0123456789%-"
 ```
 
-The Tab5's larger fonts, in `src/ui/wide/fonts/` (Share Tech Mono has the Reserved Font Name "Share"):
+The Tab5's larger fonts, in `src/ui/wide/fonts/` (Share Tech Mono has the Reserved Font Name "Share",
+Josefin Sans "Josefin Sans"):
 
 ```
 python tools/make_vlw.py tools/fonts/Orbitron-wght.ttf src/ui/wide/fonts/orbitron_bold_18.h kOrbitronBold18 --px 18 --wght 700
@@ -33,4 +34,11 @@ python tools/make_vlw.py tools/fonts/BarlowCondensed-SemiBold.ttf src/ui/wide/fo
 python tools/make_vlw.py tools/fonts/BarlowCondensed-SemiBold.ttf src/ui/wide/fonts/barlow_condensed_36.h kBarlowCondensed36 --px 36
 python tools/make_vlw.py tools/fonts/BarlowCondensed-SemiBold.ttf src/ui/wide/fonts/barlow_condensed_46.h kBarlowCondensed46 --px 46
 python tools/make_vlw.py tools/fonts/BarlowCondensed-SemiBold.ttf src/ui/wide/fonts/barlow_condensed_64.h kBarlowCondensed64 --px 64
+python tools/make_vlw.py tools/fonts/JosefinSans-wght.ttf src/ui/wide/fonts/josefin_sans_20.h kJosefinSans20 --px 20 --wght 600
+python tools/make_vlw.py tools/fonts/JosefinSans-wght.ttf src/ui/wide/fonts/josefin_sans_27.h kJosefinSans27 --px 27 --wght 600
+python tools/make_vlw.py tools/fonts/JosefinSans-wght.ttf src/ui/wide/fonts/josefin_sans_32.h kJosefinSans32 --px 32 --wght 600
+python tools/make_vlw.py tools/fonts/JosefinSans-wght.ttf src/ui/wide/fonts/josefin_sans_40.h kJosefinSans40 --px 40 --wght 500
+python tools/make_vlw.py tools/fonts/JosefinSans-wght.ttf src/ui/wide/fonts/josefin_sans_62.h kJosefinSans62 --px 62 --wght 300 --chars "0123456789%-+.:>hmFULIDE "
+python tools/make_vlw.py tools/fonts/JosefinSans-wght.ttf src/ui/wide/fonts/josefin_sans_96.h kJosefinSans96 --px 96 --wght 300 --chars "0123456789-"
+python tools/make_vlw.py tools/fonts/JosefinSans-wght.ttf src/ui/wide/fonts/josefin_sans_160.h kJosefinSans160 --px 160 --wght 300 --chars "0123456789-"
 ```

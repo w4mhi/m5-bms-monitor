@@ -17,11 +17,12 @@ const Font& title();   // names, clock             Orbitron 30     Share Tech Mo
 const Font& small();   // text, buttons            Rajdhani 28     Share Tech Mono 26   30
 const Font& medium();  // values                   Rajdhani 42     Orbitron 36          46
 const Font& big();     // "0-9%-+.:>hmFULIDE "     Rajdhani 64     Orbitron 54          64
+const Font& nixieDigits();  // Nixie: Josefin Sans 96, "0-9-"; its other roles are 20, 32, 27, 40, 62 and 160
 const Font& huge();    // "0-9-"                   Rajdhani 170    Orbitron 100         64
 
 struct Skin {
   uint16_t bg, card, edge, button, text, label, accent, rule, green, amber, red, grey, blue, track;
-  bool hud, meter;
+  bool hud, meter, nixie;
   uint16_t level(view::Signal s) const;
   uint16_t battery(const BatteryView& b) const;  // by charge and alerts (view::socLevel)
 };

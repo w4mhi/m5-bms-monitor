@@ -97,6 +97,18 @@ class WideUi {
   void meterPairOfCards(const Model& m);
   void meterGrid(const Model& m);
   void meterPanel(const BatteryView& b, const Model& m, int x, int y, int w, int h);
+  // Nixie (WideNixie.cpp)
+  int glowText(const Font& f, const std::string& s, int x, int capTop, uint16_t bg, bool red, int align);
+  void tube(int x, int y, int w, int h, char ch, bool lit, bool red);
+  void neonPoint(int x, int y, int h, bool lit);
+  void tubeBoard(int x, int y, int w);
+  int tubes(const std::string& s, int x, int y, int w, int h, bool lit, bool red);
+  int chargeTubes(const BatteryView& b, int x, int y, int w, int h, int pw, int ph);
+  void signTube(const BatteryView& b, int x, int y, int w, int h);
+  void neonBar(int x, int y, int w, int h, float part, int state);
+  void nixiePairOfCards(const Model& m);
+  void nixieGrid(const Model& m);
+  void nixiePanel(const BatteryView& b, const Model& m, int x0, int y, int w0, int h);
   // HUD (WideHud.cpp)
   void hudPanel(int x, int y, int w, int h, uint16_t col);
   void gauge(int cx, int cy, int r, int thick, int socPct, uint16_t col);

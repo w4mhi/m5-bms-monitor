@@ -246,7 +246,10 @@ void test_neon_theme() {
   TEST_ASSERT_TRUE(nextTheme(ThemeId::Hud) == ThemeId::Neon);
   TEST_ASSERT_TRUE(nextTheme(ThemeId::Neon) == ThemeId::Classic);
   TEST_ASSERT_TRUE(nextTheme(ThemeId::Classic) == ThemeId::Meter);
-  TEST_ASSERT_TRUE(nextTheme(ThemeId::Meter) == ThemeId::Hud);
+  TEST_ASSERT_TRUE(nextTheme(ThemeId::Meter) == ThemeId::Nixie);
+  TEST_ASSERT_TRUE(nextTheme(ThemeId::Nixie) == ThemeId::Hud);
+  TEST_ASSERT_TRUE(Settings::fromIni(Ini::parse("[display]\ntheme = nixie\n")).display.theme == ThemeId::Nixie);
+  TEST_ASSERT_EQUAL_STRING("Nixie", themeLabel(ThemeId::Nixie));
   TEST_ASSERT_TRUE(Settings::fromIni(Ini::parse("[display]\ntheme = meter\n")).display.theme == ThemeId::Meter);
   TEST_ASSERT_EQUAL_STRING("meter", themeName(ThemeId::Meter));
   TEST_ASSERT_EQUAL_STRING("Meter", themeLabel(ThemeId::Meter));

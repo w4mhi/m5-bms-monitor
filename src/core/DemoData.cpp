@@ -63,7 +63,7 @@ DemoCommand parseDemoCommand(const std::vector<std::string>& args) {
   } else if (w == "theme") {
     c.off = v == "off";
     if (c.off) c.kind = Kind::Theme;
-    for (ThemeId t : {ThemeId::Hud, ThemeId::Neon, ThemeId::Classic, ThemeId::Meter}) {
+    for (ThemeId t : {ThemeId::Hud, ThemeId::Neon, ThemeId::Classic, ThemeId::Meter, ThemeId::Nixie}) {
       if (v == themeName(t)) {
         c.kind = Kind::Theme;
         c.theme = t;

@@ -48,6 +48,7 @@ void WideUi::drawEmpty() {
 void WideUi::drawPairOfCards(const Model& m) {
   if (skin_->hud) return hudPairOfCards(m);
   if (skin_->meter) return meterPairOfCards(m);
+  if (skin_->nixie) return nixiePairOfCards(m);
   constexpr int kCardW = (kW - 3 * kMargin) / 2, kPad = 28;
   for (int i = 0; i < 2; i++) {
     const BatteryView& b = m.batteries[i];
@@ -75,6 +76,7 @@ void WideUi::drawPairOfCards(const Model& m) {
 void WideUi::drawGrid(const Model& m) {
   if (skin_->hud) return hudGrid(m);
   if (skin_->meter) return meterGrid(m);
+  if (skin_->nixie) return nixieGrid(m);
   constexpr int kCardW = (kW - 3 * kMargin) / 2, kCardH = (kBottom - kTop - kMargin) / 2, kPad = 24;
   const int n = std::min<int>(m.batteries.size(), kMaxBatteries);
   for (int i = 0; i < kMaxBatteries; i++) {
@@ -127,9 +129,10 @@ void WideUi::drawDetail(const Model& m, int idx) {
   const bool k = b.hasReading;
   const uint16_t col = linkDown(b) ? skin_->grey : skin_->text;
 
-  const int leftW = skin_->meter ? 720 : 620;
+  const int leftW = skin_->meter ? 720 : skin_->nixie ? 740 : 620;
   if (skin_->hud) hudGaugePanel(b, m, kMargin, kTop, leftW, kBottom - kTop);
   else if (skin_->meter) meterPanel(b, m, kMargin, kTop, leftW, kBottom - kTop);
+  else if (skin_->nixie) nixiePanel(b, m, kMargin, kTop, leftW, kBottom - kTop);
   else neonBatteryPanel(b, m, leftW);
 
   constexpr int kPad = 24;
@@ -153,8 +156,9 @@ void WideUi::drawDetail(const Model& m, int idx) {
   gfx_->fillRect(px, kTop + 444, pw, 2, skin_->edge);
   text(tag(), "HEALTH", px, kTop + 470, skin_->label);
   text(medium(), k ? fmt("%u%%", r.soh_pct) : "--", px, kTop + 498, col);
-  text(tag(), "CYCLES", px + 150, kTop + 470, skin_->label);
-  text(medium(), k ? std::to_string(r.cycles) : "--", px + 150, kTop + 498, col);
+  const int cyclesX = px + (skin_->nixie ? 116 : 150);  // clear of the button in its wide letters
+  text(tag(), "CYCLES", cyclesX, kTop + 470, skin_->label);
+  text(medium(), k ? std::to_string(r.cycles) : "--", cyclesX, kTop + 498, col);
   if (!m.demo) {
     const uint16_t c = m.confirmRemove ? skin_->red : skin_->label;
     button(px + pw - 220, kTop + 474, 220, 56, m.confirmRemove ? "CONFIRM REMOVE" : "REMOVE", Action::RemoveBattery, idx,
