@@ -49,7 +49,7 @@ class Ui {
   void render(const Model& m);  // a full frame: draws everything, pushes the whole sprite
   // A pulse-only frame (view::pulseOnlyFrame): redraws the pulse cells of the last full frame at m.pulse and pushes
   // only their rects. Returns false, drawing nothing, without such cells (hasPulseCells).
-  static bool shows(ThemeId t) { return t != ThemeId::Meter && t != ThemeId::Nixie; }  // the Tab5's only
+  static bool shows(ThemeId t) { return t < ThemeId::Meter; }  // the Tab5's only
   bool renderTick(const Model&) { return false; }  // the Tab5's partial frame (WideUi); here every frame is full
   bool renderPulse(const Model& m);
   // The sprite holds a full frame with pulse cells that renderPulse can redraw alone: none after a startup screen,

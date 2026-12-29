@@ -10,6 +10,7 @@ namespace bms::ui::wide {
 struct Font {
   const lgfx::IFont* font;
   int base, cap;
+  int dots = 0;  // Matrix: not a font but 5x7 dots this many pixels apart
 };
 // Each role in the theme last given to skinOf():  Neon            HUD                  Meter: Barlow Condensed
 const Font& tag();     // labels                   Orbitron 18     Share Tech Mono 20   24
@@ -22,7 +23,7 @@ const Font& huge();    // "0-9-"                   Rajdhani 170    Orbitron 100 
 
 struct Skin {
   uint16_t bg, card, edge, button, text, label, accent, rule, green, amber, red, grey, blue, track;
-  bool hud, meter, nixie;
+  bool hud, meter, nixie, matrix;
   uint16_t level(view::Signal s) const;
   uint16_t battery(const BatteryView& b) const;  // by charge and alerts (view::socLevel)
 };

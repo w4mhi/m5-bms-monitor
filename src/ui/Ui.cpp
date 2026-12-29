@@ -92,6 +92,7 @@ const ThemeRenderer& Ui::renderer(ThemeId id) const {
     case ThemeId::Neon: return neon::renderer();
     case ThemeId::Meter:
     case ThemeId::Nixie:
+    case ThemeId::Matrix:
     case ThemeId::Hud: break;
   }
   return hud::renderer();

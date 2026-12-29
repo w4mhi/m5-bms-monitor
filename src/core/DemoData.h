@@ -29,7 +29,7 @@ struct DemoCommand {
     Usage,      // not understood: print the usage
     Batteries,  // demo <0-4>
     Off,        // demo off
-    Theme,      // demo theme <hud|neon|classic|meter|nixie|off>
+    Theme,      // demo theme <hud|neon|classic|meter|nixie|matrix|off>
     Unit,       // demo unit <C|F|off> (either case)
     Banner,     // demo banner <on|home|off>
     Pulse,      // demo pulse <0-255|off>

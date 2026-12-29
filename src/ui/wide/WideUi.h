@@ -109,6 +109,16 @@ class WideUi {
   void nixiePairOfCards(const Model& m);
   void nixieGrid(const Model& m);
   void nixiePanel(const BatteryView& b, const Model& m, int x0, int y, int w0, int h);
+  // Matrix (WideMatrix.cpp)
+  int dotTextW(const Font& f, const std::string& s);
+  void dotText(const Font& f, const std::string& s, int x, int y, uint16_t col);
+  uint16_t matrixColour(const BatteryView& b) const;
+  void ledPanel(char ch, int x, int y, int pitch, uint16_t col);
+  void chargePanels(const BatteryView& b, int x, int y, int pitch);
+  void ledBar(int x, int y, int w, int h, int segs, float part, uint16_t col);
+  void matrixPairOfCards(const Model& m);
+  void matrixRows(const Model& m);
+  void matrixPanel(const BatteryView& b, const Model& m, int x0, int y, int w0, int h);
   // HUD (WideHud.cpp)
   void hudPanel(int x, int y, int w, int h, uint16_t col);
   void gauge(int cx, int cy, int r, int thick, int socPct, uint16_t col);

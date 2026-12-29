@@ -30,11 +30,15 @@ namespace bms::ui::wide {
 
 namespace {
 
-enum class Fonts : uint8_t { Neon, Hud, Meter, Nixie };
+enum class Fonts : uint8_t { Neon, Hud, Meter, Nixie, Matrix };
 Fonts fonts = Fonts::Neon;
 
 const Font& pick(const Font& (*neon)(), const Font& (*hud)(), const Font& (*meter)(),
-                 const Font& (*nixie)()) {
+                 const Font& (*nixie)(), int dots) {
+  if (fonts == Fonts::Matrix) {
+    static const Font kDots[] = {{nullptr, 20, 20, 3}, {nullptr, 27, 27, 4}, {nullptr, 41, 41, 6}};
+    return kDots[dots == 3 ? 0 : dots == 4 ? 1 : 2];
+  }
   return fonts == Fonts::Hud ? hud() : fonts == Fonts::Meter ? meter() : fonts == Fonts::Nixie ? nixie() : neon();
 }
 
@@ -72,24 +76,25 @@ WIDE_FONT(nixieHuge, kJosefinSans160, 120, 115)
 
 }  // namespace
 
-const Font& tag() { return pick(neonTag, hudTag, meterTag, nixieTag); }
-const Font& title() { return pick(neonTitle, hudTitle, meterTitle, nixieTitle); }
-const Font& small() { return pick(neonSmall, hudSmall, meterSmall, nixieSmall); }
-const Font& medium() { return pick(neonMedium, hudMedium, meterMedium, nixieMedium); }
-const Font& big() { return pick(neonBig, hudBig, meterBig, nixieBig); }
-const Font& huge() { return pick(neonHuge, hudHuge, meterBig, nixieHuge); }
+const Font& tag() { return pick(neonTag, hudTag, meterTag, nixieTag, 3); }
+const Font& title() { return pick(neonTitle, hudTitle, meterTitle, nixieTitle, 4); }
+const Font& small() { return pick(neonSmall, hudSmall, meterSmall, nixieSmall, 3); }
+const Font& medium() { return pick(neonMedium, hudMedium, meterMedium, nixieMedium, 4); }
+const Font& big() { return pick(neonBig, hudBig, meterBig, nixieBig, 6); }
+const Font& huge() { return pick(neonHuge, hudHuge, meterBig, nixieHuge, 6); }
 const Font& nixieDigits() { return nixieGrid(); }
 
 const Skin& skinOf(ThemeId id) {
-  // bg, card, edge, button, text, label, accent, rule, green, amber, red, grey, blue, track, hud, meter, nixie
+  // bg, card, edge, button, text, label, accent, rule, green, amber, red, grey, blue, track, hud, meter, nixie, matrix
   static const Skin kNeon{0x0822, 0x1044, 0x58AA, 0x1886, 0xF77F, 0xBD3B, 0xF95A, 0x58AA,
-                          0x3FF1, 0xFE06, 0xF9CB, 0x6B10, 0x4D1F, 0x28C9, false, false, false};
+                          0x3FF1, 0xFE06, 0xF9CB, 0x6B10, 0x4D1F, 0x28C9, false, false, false, false};
   static const Skin kHud{0x0041, 0x0041, 0x09C8, 0x0905, 0xE7BF, 0x7D15, 0x269D, 0x09C8,
-                         0x3F4A, 0xFD84, 0xFA69, 0x5B4E, 0x4D1F, 0x09C8, true, false, false};
-  static const Skin kMeter{0x18A2, 0x2903, 0x39A5, 0x3985, 0xEF19, 0xA4B0, 0xE547, 0x39A5, 0x3D69, 0xED04, 0xE227, 0x7B8C, 0xADF9, 0x49E6, false, true, false};
-  static const Skin kNixie{0x0841, 0x1881, 0x2903, 0x20C2, 0xFF39, 0xA44F, 0xFBC5, 0x2903, 0xFC46, 0xD3A3, 0xF989, 0x5A68, 0xFE52, 0x28E2, false, false, true};
-  fonts = id == ThemeId::Neon ? Fonts::Neon : id == ThemeId::Meter ? Fonts::Meter : id == ThemeId::Nixie ? Fonts::Nixie : Fonts::Hud;
-  return id == ThemeId::Neon ? kNeon : id == ThemeId::Meter ? kMeter : id == ThemeId::Nixie ? kNixie : kHud;
+                         0x3F4A, 0xFD84, 0xFA69, 0x5B4E, 0x4D1F, 0x09C8, true, false, false, false};
+  static const Skin kMeter{0x18A2, 0x2903, 0x39A5, 0x3985, 0xEF19, 0xA4B0, 0xE547, 0x39A5, 0x3D69, 0xED04, 0xE227, 0x7B8C, 0xADF9, 0x49E6, false, true, false, false};
+  static const Skin kNixie{0x0841, 0x1881, 0x2903, 0x20C2, 0xFF39, 0xA44F, 0xFBC5, 0x2903, 0xFC46, 0xD3A3, 0xF989, 0x5A68, 0xFE52, 0x28E2, false, false, true, false};
+  static const Skin kMatrix{0x0020, 0x0841, 0x1944, 0x10A2, 0x4FEE, 0x3D2B, 0xFD84, 0x1944, 0x4FEE, 0xFD84, 0xF9C6, 0x4AC9, 0x4FEE, 0x1903, false, false, false, true};
+  fonts = id == ThemeId::Neon ? Fonts::Neon : id == ThemeId::Meter ? Fonts::Meter : id == ThemeId::Nixie ? Fonts::Nixie : id == ThemeId::Matrix ? Fonts::Matrix : Fonts::Hud;
+  return id == ThemeId::Neon ? kNeon : id == ThemeId::Meter ? kMeter : id == ThemeId::Nixie ? kNixie : id == ThemeId::Matrix ? kMatrix : kHud;
 }
 
 uint16_t Skin::level(view::Signal s) const {

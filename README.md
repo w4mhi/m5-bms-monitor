@@ -25,15 +25,29 @@ The same app as the Core2, with its own screens. `tab5.ini` is a separate file b
 with the same names as the Core2's: it keeps its own tools in `~/.platformio-tab5`. The code that differs is in
 `src/hw/core2/` and `src/hw/tab5/`.
 
-- **Screen:** its own 1280x720 screens in the HUD, Neon, Meter and Nixie themes (`src/ui/wide/`; `theme = classic` shows HUD).
-  Meter, old needle instruments, and Nixie, glowing tubes, are the Tab5's only (the Core2 shows HUD). They are worked by touch: the tab bar at the bottom
-  replaces the Core2's buttons. Once a second only the header, the blinking marks and the charging cells are redrawn.
+- **Screen:** its own 1280x720 screens in the HUD, Neon, Meter, Nixie and Matrix themes (`src/ui/wide/`; `theme = classic` shows HUD).
+  Meter, old needle instruments, Nixie, glowing tubes, and Matrix, 5x7 LED dots, are the Tab5's only (the Core2 shows HUD). They are worked by
+  touch: the tab bar at the bottom replaces the Core2's buttons. Once a second only the header, the blinking marks and the charging cells are redrawn.
 - **Power:** treated as always on USB. It does not sleep, show its own battery level or shut down on low battery yet.
 - **Bluetooth and WiFi** run on the Tab5's ESP32-C6. Its firmware should be ESP-Hosted 2.13.1: `experiments/tab5-ble`
   shows the version (`info`) and can update it (`c6update`; the steps are in its `src/main.cpp`).
 - **Connects to a weak battery** sometimes fail and are retried, for up to about 15 s per try of a poll. The console
   prints `ble: ... connect attempt N failed`.
 - **SD card:** works as on the Core2, also when inserted while running (it is picked up at the next reading).
+
+### Tab5 themes
+
+Settings → Theme steps through them: HUD → Neon → Meter → Nixie → Matrix. The pictures show demo batteries.
+
+| | Two batteries | One battery | Three or four |
+| --- | --- | --- | --- |
+| HUD | ![HUD, 2 batteries](docs/screens/tab5/hud-2-batteries.png) | ![HUD, 1 battery](docs/screens/tab5/hud-1-battery.png) | ![HUD, 4 batteries](docs/screens/tab5/hud-4-batteries.png) |
+| Neon | ![Neon, 2 batteries](docs/screens/tab5/neon-2-batteries.png) | ![Neon, 1 battery](docs/screens/tab5/neon-1-battery.png) | ![Neon, 4 batteries](docs/screens/tab5/neon-4-batteries.png) |
+| Meter | ![Meter, 2 batteries](docs/screens/tab5/meter-2-batteries.png) | ![Meter, 1 battery](docs/screens/tab5/meter-1-battery.png) | ![Meter, 4 batteries](docs/screens/tab5/meter-4-batteries.png) |
+| Nixie | ![Nixie, 2 batteries](docs/screens/tab5/nixie-2-batteries.png) | ![Nixie, 1 battery](docs/screens/tab5/nixie-1-battery.png) | ![Nixie, 4 batteries](docs/screens/tab5/nixie-4-batteries.png) |
+| Matrix | ![Matrix, 2 batteries](docs/screens/tab5/matrix-2-batteries.png) | ![Matrix, 1 battery](docs/screens/tab5/matrix-1-battery.png) | ![Matrix, 4 batteries](docs/screens/tab5/matrix-4-batteries.png) |
+
+To take them again: `demo theme <name>`, `demo 2` or `demo 4` and `ui view <n>` on the console, then `tools/screenshot.py`.
 
 ## First use
 
@@ -128,7 +142,7 @@ The three buttons are labelled on the bar at the bottom of the HUD screen.
 
 ## Themes
 
-Three looks, one set of buttons and views. Pick one in Settings page 1 → Theme (each tap goes
+On the Core2 (the Tab5 has [its own set](#tab5-themes)): three looks, one set of buttons and views. Pick one in Settings page 1 → Theme (each tap goes
 to the next: HUD → Neon → Classic), or set `theme = hud | neon | classic` under `[display]` in
 `config.ini`. The default is `hud`. `temp_unit = C | F` is in the same section.
 
@@ -326,7 +340,7 @@ addr_type = 0
 | `general` | `interval_min` | 5 | 1-60 (the on-screen stepper offers 1, 2, 5, 10, 15, 30, 60) |
 | `general` | `timezone` | `PST8PDT,M3.2.0,M11.1.0` | POSIX TZ string; empty keeps the default |
 | `general` | `mute` | false | boolean; the Settings screen shows it as "Alert sound" |
-| `display` | `theme` | `hud` | `hud`, `neon`, `classic` (Core2), `meter` or `nixie` (Tab5); anything else falls back to `hud` |
+| `display` | `theme` | `hud` | `hud`, `neon`, `classic` (Core2), `meter`, `nixie` or `matrix` (Tab5); anything else falls back to `hud` |
 | `display` | `temp_unit` | `C` | `C` or `F` for the screens; anything else falls back to `C`. Logs, MQTT and the `temp_high_c` limit stay in °C |
 | `display` | `brightness` | 60 | 5-100 (%) |
 | `display` | `dim_after_s` | 120 | 0-86400; 0 = never dim |
@@ -466,11 +480,11 @@ Device id `<device>` is the last three bytes of the ESP32 MAC in hex (6 characte
 | `demo <0-4\|off>` | show 0-4 fake batteries for screenshots (`demo 0`: none, the `NO BATTERIES PAIRED` screen); no polling, so nothing is logged or published, and Pair, Remove and Network are blocked (debug). `demo off` also ends `demo banner` and `demo pulse` |
 | `fonts` | check the embedded Neon fonts: glyph count and height of each, or `fallback` for a font that did not load and is drawn in the built-in 8x16 font (debug) |
 | `splash [text]` | show the [startup screen](#startup-screen) with that step text (default `Starting`) for 15 s; the screen does not redraw meanwhile and `shot` dumps it; any touch or button ends it (debug, for screenshots) |
-| `demo theme <hud\|neon\|classic\|meter\|nixie\|off>` | draw in that theme until `demo theme off` or a restart; not saved (debug, for screenshots) |
+| `demo theme <hud\|neon\|classic\|meter\|nixie\|matrix\|off>` | draw in that theme until `demo theme off` or a restart; not saved (debug, for screenshots) |
 | `demo unit <C\|F\|off>` | show temperatures in that unit until `demo unit off` or a restart; not saved (debug, for screenshots). While it is on, the Settings Temperature row shows the override, and a tap there saves the unit and ends the override |
 | `demo banner <on\|home\|off>` | draw the setup screen with placeholders (`on`: the hotspot; `home`: the page on your WiFi at `192.168.1.50`; password or code `00000000`), without starting a server or changing WiFi, until `demo banner off`, CLOSE (the middle button), `demo off` or a restart; it never shows a real secret. Never commit its screenshot (debug) |
 | `demo pulse <0-255\|off>` | hold the Neon charging pulse at that level (0 unlit, 255 fully lit) until `demo pulse off`, the next `demo <0-4\|off>` or a restart (debug, for screenshots) |
-| `ui ...` | jump the screen: `ui view <n> [cells]`, `ui settings <0\|1>`, `ui alerts`, `ui pair`; `ui unit <C\|F>` and `ui theme <hud\|neon\|classic\|meter\|nixie>` change the setting and save it to `config.ini`, ending a `demo unit` or `demo theme` (debug) |
+| `ui ...` | jump the screen: `ui view <n> [cells]`, `ui settings <0\|1>`, `ui alerts`, `ui pair`; `ui unit <C\|F>` and `ui theme <hud\|neon\|classic\|meter\|nixie\|matrix>` change the setting and save it to `config.ini`, ending a `demo unit` or `demo theme` (debug) |
 
 Opening the serial port resets the Core2. Anything that depends on the boot or on an earlier
 command must run in one `serial_cmd.py` call: `--listen` waits for the boot first, then each

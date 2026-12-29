@@ -148,6 +148,7 @@ Hit WideUi::hitAt(int x, int y) const {
 // --- Widgets -----------------------------------------------------------------------------------------------------
 
 int WideUi::textW(const Font& f, const std::string& s) {
+  if (f.dots) return dotTextW(f, s);
   gfx_->setFont(f.font);
   gfx_->setTextSize(1);
   return gfx_->textWidth(s.c_str());
@@ -155,6 +156,10 @@ int WideUi::textW(const Font& f, const std::string& s) {
 
 int WideUi::text(const Font& f, const std::string& s, int x, int capTop, uint16_t col, int align) {
   const int w = textW(f, s);
+  if (f.dots) {
+    dotText(f, s, x - (align == 1 ? w / 2 : align == 2 ? w : 0), capTop, col);
+    return w;
+  }
   gfx_->setTextColor(col);  // no background colour: glyph edges blend with what is drawn already
   gfx_->setTextDatum(top_left);
   gfx_->drawString(s.c_str(), x - (align == 1 ? w / 2 : align == 2 ? w : 0), capTop - (f.base - f.cap));
@@ -270,14 +275,21 @@ void WideUi::cells(const BatteryView& b, const Model& m, int x, int y, int w, in
   const AlertLimits lim = m.settings ? m.settings->alerts : AlertLimits{};
   const int lo = lround(lim.cell_low_v * 1000), hi = lround(lim.cell_high_v * 1000);
   const int rows = (n + cols - 1) / cols, pitch = std::min(58, h / rows), colW = (w + 32) / cols;
+  // The dots are wide: two-digit cell numbers push the values to the right.
+  const int valueX = skin_->matrix ? (n > 9 ? 66 : 48) : 48, barX = skin_->matrix ? valueX + 104 : 126;
+  const uint16_t normal = skin_->matrix ? matrixColour(b) : skin_->text;
   for (int i = 0; i < n; i++) {
     const int cx = x + i / rows * colW, cy = y + i % rows * pitch, mv = r.cells_mv[i];
     const bool out = mv < lo || mv > hi;
     text(small(), fmt("C%d", i + 1), cx, cy, skin_->label);
-    text(small(), fmt("%.3f", mv / 1000.0f), cx + 48, cy, linkDown(b) ? skin_->grey : out ? skin_->red : skin_->text);
-    const int bx = cx + 126, bw = colW - 32 - 126;
+    text(small(), fmt("%.3f", mv / 1000.0f), cx + valueX, cy, linkDown(b) ? skin_->grey : out ? skin_->red : normal);
+    const int bx = cx + barX, bw = colW - 32 - barX;
     if (bw < 20) continue;
     const float part = hi > lo ? std::max(0.0f, std::min(1.0f, static_cast<float>(mv - lo) / (hi - lo))) : 0;
+    if (skin_->matrix) {
+      ledBar(bx, cy + 2, bw, 16, std::max(4, bw / 12), linkDown(b) ? 0 : part, out ? skin_->red : normal);
+      continue;
+    }
     if (skin_->nixie) {
       neonBar(bx, cy + small().cap / 2 - 8, bw, 16, part, linkDown(b) ? 0 : out ? 2 : 1);
       continue;
@@ -304,8 +316,9 @@ void WideUi::stats(const BatteryView& b, int x, int y, int w) {
   std::string v[] = {k ? fmt("%.3f V", b.reading.cellMinMv() / 1000.0f) : "--",
                            k ? fmt("%.3f V", b.reading.cellMaxMv() / 1000.0f) : "--",
                            k ? fmt("%u mV", b.reading.cellSpreadMv()) : "--"};
-  static const char* const kLabels[] = {"MIN", "MAX", "SPREAD"};
-  if (skin_->nixie) {  // a wide font: the space goes evenly between the three
+  const char* const kLabels[] = {"MIN", "MAX", skin_->matrix ? "DIFF" : "SPREAD"};
+  const uint16_t normal = skin_->matrix ? matrixColour(b) : skin_->text;
+  if (skin_->nixie || skin_->matrix) {  // a wide font: the space goes evenly between the three
     int sum = 0;
     for (int i = 0; i < 3; i++) sum += textW(tag(), kLabels[i]) + 10 + textW(small(), v[i]);
     if (k && w - sum < 40) {  // too tight: the volts go without their unit
@@ -313,9 +326,9 @@ void WideUi::stats(const BatteryView& b, int x, int y, int w) {
       for (int i = 0; i < 2; i++) v[i].resize(v[i].size() - 2), sum += textW(small(), v[i]);
     }
     for (int i = 0; i < 3; i++) {
-      x += text(tag(), kLabels[i], x, y + 5, skin_->label) + 10;
+      x += text(tag(), kLabels[i], x, y + small().cap - tag().cap, skin_->label) + 10;
       const bool over = i == 2 && !linkDown(b) && b.alerts.isActive(AlertKind::CellSpread);
-      x += text(small(), v[i], x, y, linkDown(b) ? skin_->grey : over ? skin_->red : skin_->text) + (w - sum) / 2;
+      x += text(small(), v[i], x, y, linkDown(b) ? skin_->grey : over ? skin_->red : normal) + (w - sum) / 2;
     }
     return;
   }
@@ -357,12 +370,12 @@ void WideUi::drawHeader(const Model& m) {
                      view::shownBattery(m.view, m.batteries.size()) < 0;
   if (!m.batteries.empty() && !strip) {
     const std::string net = view::netText(powers);
-    right -= (k.nixie ? glowText(title(), net, right, cap, k.bg, false, 2) : text(title(), net, right, cap, k.text, 2)) + 40;
+    right -= (k.nixie ? glowText(title(), net, right, cap, k.bg, false, 2) : text(title(), net, right, cap, k.matrix && net.find('-') != std::string::npos ? k.amber : k.text, 2)) + 40;
   }
   if (s.setup.mode != websetup::Mode::Off) return;
   if (!s.busy.empty()) text(small(), chrome::upper(s.busy), right, 23, k.accent, 2);
   else if (!m.demo && !m.batteries.empty())
-    text(small(), fmt("NEXT READING %d:%02d", s.nextPollS / 60, s.nextPollS % 60), right, 23, k.label, 2);
+    text(small(), fmt(k.matrix ? "NEXT %d:%02d" : "NEXT READING %d:%02d", s.nextPollS / 60, s.nextPollS % 60), right, 23, k.label, 2);
 }
 
 void WideUi::drawBar(const Model& m) {
@@ -392,10 +405,10 @@ void WideUi::drawBar(const Model& m) {
   const Font& f = tight ? tag() : small();
   for (int i = 0; i < count; i++) {
     const int x = i * kW / count, w = (i + 1) * kW / count - x;
-    if (tabs[i].on) gfx_->fillRect(x + 16, kBarY, w - 32, 5, skin_->accent);
+    if (tabs[i].on) gfx_->fillRect(x + 16, kBarY, w - 32, 5, skin_->matrix ? skin_->text : skin_->accent);
     if (i > 0) gfx_->fillRect(x, kBarY + 20, 2, kH - kBarY - 40, skin_->rule);
     text(f, fit(f, tabs[i].label, w - 24), x + w / 2, kBarY + (kH - kBarY - f.cap) / 2,
-         tabs[i].on ? skin_->accent : skin_->text, 1);
+         skin_->matrix ? (tabs[i].on ? skin_->text : skin_->label) : tabs[i].on ? skin_->accent : skin_->text, 1);
     addHit(x, kBarY, w, kH - kBarY, tabs[i].action, tabs[i].arg);
   }
 }

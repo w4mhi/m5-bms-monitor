@@ -61,6 +61,7 @@ const char* themeName(ThemeId t) {
     case ThemeId::Classic: return "classic";
     case ThemeId::Meter: return "meter";
     case ThemeId::Nixie: return "nixie";
+    case ThemeId::Matrix: return "matrix";
     case ThemeId::Hud: break;
   }
   return "hud";
@@ -72,6 +73,7 @@ const char* themeLabel(ThemeId t) {
     case ThemeId::Classic: return "Classic";
     case ThemeId::Meter: return "Meter";
     case ThemeId::Nixie: return "Nixie";
+    case ThemeId::Matrix: return "Matrix";
     case ThemeId::Hud: break;
   }
   return "HUD";
@@ -83,7 +85,8 @@ ThemeId nextTheme(ThemeId t) {
     case ThemeId::Neon: return ThemeId::Classic;
     case ThemeId::Classic: return ThemeId::Meter;
     case ThemeId::Meter: return ThemeId::Nixie;
-    case ThemeId::Nixie: break;
+    case ThemeId::Nixie: return ThemeId::Matrix;
+    case ThemeId::Matrix: break;
   }
   return ThemeId::Hud;
 }
@@ -102,7 +105,7 @@ Settings Settings::fromIni(const Ini& ini) {
   d.dim_after_s = clampi(toInt(ini.get("display", "dim_after_s"), d.dim_after_s), 0, 86400);
   const std::string theme = lower(ini.get("display", "theme"));
   d.theme = ThemeId::Hud;
-  for (ThemeId t : {ThemeId::Neon, ThemeId::Classic, ThemeId::Meter, ThemeId::Nixie})
+  for (ThemeId t : {ThemeId::Neon, ThemeId::Classic, ThemeId::Meter, ThemeId::Nixie, ThemeId::Matrix})
     if (theme == themeName(t)) d.theme = t;
   d.temp_unit = lower(ini.get("display", "temp_unit")) == "f" ? TempUnit::F : TempUnit::C;
 

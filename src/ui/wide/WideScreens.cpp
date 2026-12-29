@@ -49,6 +49,7 @@ void WideUi::drawPairOfCards(const Model& m) {
   if (skin_->hud) return hudPairOfCards(m);
   if (skin_->meter) return meterPairOfCards(m);
   if (skin_->nixie) return nixiePairOfCards(m);
+  if (skin_->matrix) return matrixPairOfCards(m);
   constexpr int kCardW = (kW - 3 * kMargin) / 2, kPad = 28;
   for (int i = 0; i < 2; i++) {
     const BatteryView& b = m.batteries[i];
@@ -77,6 +78,7 @@ void WideUi::drawGrid(const Model& m) {
   if (skin_->hud) return hudGrid(m);
   if (skin_->meter) return meterGrid(m);
   if (skin_->nixie) return nixieGrid(m);
+  if (skin_->matrix) return matrixRows(m);
   constexpr int kCardW = (kW - 3 * kMargin) / 2, kCardH = (kBottom - kTop - kMargin) / 2, kPad = 24;
   const int n = std::min<int>(m.batteries.size(), kMaxBatteries);
   for (int i = 0; i < kMaxBatteries; i++) {
@@ -127,12 +129,13 @@ void WideUi::drawDetail(const Model& m, int idx) {
   const BatteryView& b = m.batteries[idx];
   const BatteryReading& r = b.reading;
   const bool k = b.hasReading;
-  const uint16_t col = linkDown(b) ? skin_->grey : skin_->text;
+  const uint16_t col = linkDown(b) ? skin_->grey : skin_->matrix ? matrixColour(b) : skin_->text;
 
-  const int leftW = skin_->meter ? 720 : skin_->nixie ? 740 : 620;
+  const int leftW = skin_->meter ? 720 : skin_->nixie ? 740 : skin_->matrix ? 640 : 620;
   if (skin_->hud) hudGaugePanel(b, m, kMargin, kTop, leftW, kBottom - kTop);
   else if (skin_->meter) meterPanel(b, m, kMargin, kTop, leftW, kBottom - kTop);
   else if (skin_->nixie) nixiePanel(b, m, kMargin, kTop, leftW, kBottom - kTop);
+  else if (skin_->matrix) matrixPanel(b, m, kMargin, kTop, leftW, kBottom - kTop);
   else neonBatteryPanel(b, m, leftW);
 
   constexpr int kPad = 24;
@@ -150,8 +153,9 @@ void WideUi::drawDetail(const Model& m, int idx) {
   for (int i = 0; i < 6; i++) {
     const int tx = px + i * pw / 6;
     text(tag(), kNames[i], tx, kTop + 378, skin_->label);
-    text(small(), k ? fmt("%d\xC2\xB0%c", view::toUnit(r.temps_c[kIdx[i]], m.unit), view::unitLetter(m.unit)) : "--", tx,
-         kTop + 404, col);
+    std::string temp = k ? fmt("%d\xC2\xB0%c", view::toUnit(r.temps_c[kIdx[i]], m.unit), view::unitLetter(m.unit)) : "--";
+    if (k && skin_->matrix) temp.pop_back();  // no room for the unit in wide dots
+    text(small(), temp, tx, kTop + 404, col);
   }
   gfx_->fillRect(px, kTop + 444, pw, 2, skin_->edge);
   text(tag(), "HEALTH", px, kTop + 470, skin_->label);
@@ -161,7 +165,7 @@ void WideUi::drawDetail(const Model& m, int idx) {
   text(medium(), k ? std::to_string(r.cycles) : "--", cyclesX, kTop + 498, col);
   if (!m.demo) {
     const uint16_t c = m.confirmRemove ? skin_->red : skin_->label;
-    button(px + pw - 220, kTop + 474, 220, 56, m.confirmRemove ? "CONFIRM REMOVE" : "REMOVE", Action::RemoveBattery, idx,
+    button(px + pw - 220, kTop + 474, 220, 56, m.confirmRemove ? (skin_->matrix ? "CONFIRM?" : "CONFIRM REMOVE") : "REMOVE", Action::RemoveBattery, idx,
            m.confirmRemove ? skin_->red : skin_->edge, c);
   }
 }
@@ -210,8 +214,8 @@ void WideUi::drawSettings(const Model& m) {
       {"Charge below", fmt("%d%%", l.soc_low_pct)},
       {"Cell below", fmt("%.2f V", l.cell_low_v)},
       {"Cell above", fmt("%.2f V", l.cell_high_v)},
-      {"Cell spread above", fmt("%d mV", l.cell_spread_mv)},
-      {"Temperature above", fmt("%d \xC2\xB0%c", view::toUnit(l.temp_high_c, m.unit), view::unitLetter(m.unit))},
+      {skin_->matrix ? "Spread above" : "Cell spread above", fmt("%d mV", l.cell_spread_mv)},
+      {skin_->matrix ? "Temp above" : "Temperature above", fmt("%d \xC2\xB0%c", view::toUnit(l.temp_high_c, m.unit), view::unitLetter(m.unit))},
       {"No reply after", fmt("%d polls", l.missed_polls)}};
   for (int i = 0; i < 6; i++)
     row(rx, y0 + i * kPitch, w, limits[i].label, limits[i].value, Action::LimitDown, Action::LimitUp, i);
