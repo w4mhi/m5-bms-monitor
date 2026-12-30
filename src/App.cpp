@@ -569,6 +569,11 @@ void App::registerCommands() {
                   p.getBatteryVoltage(), static_cast<int>(p.getBatteryCurrent()), p.isCharging(), static_cast<int>(p.getBatteryLevel()));
     board::printPower();
   });
+  console::add("log", "log [file]  - list the log files on the SD card, or print one", [this](const console::Args& a) {
+    if (!store_.sdMounted()) Serial.println("log: no SD card");
+    else if (a.size() > 1) printLog(a[1]);
+    else listLogs();
+  });
   console::add("sleep", "sleep <s>   - deep sleep as on battery (debug)", [this](const console::Args& a) {
     const int64_t secs = a.size() > 1 ? atoll(a[1].c_str()) : 0;
     if (secs < 1 || secs > 86400) Serial.println("usage: sleep <1..86400 seconds>");

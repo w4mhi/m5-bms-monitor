@@ -508,6 +508,7 @@ Device id `<device>` is the last three bytes of the ESP32 MAC in hex (6 characte
 | `power` | raw power readings: PMIC type, USB, VBUS, battery, AXP192 ACIN/VBUS (debug) |
 | `power sim <0-100\|off>` | only the low-battery rule sees "on battery at N %" (debug): on USB too, so it shows the low-battery screen after ~20 s and then powers off; the device never deep-sleeps on real USB, and dimming, status bar and MQTT keep the real values. Not saved, not kept over deep sleep or reboot; `off` ends it and resets the count |
 | `power screen` | shows the low-battery screen for 7 s, then restarts (debug) |
+| `log [file]` | list the log files on the SD card, or print one (e.g. `log 2026-12-17.csv`) |
 | `sleep <s>` | deep sleep for 1-86400 s through the battery sleep path (debug) |
 | `reboot` | save pending settings and restart |
 | `demo <0-4\|off>` | show 0-4 fake batteries for screenshots (`demo 0`: none, the `NO BATTERIES PAIRED` screen); no polling, so nothing is logged or published, and Pair, Remove and Network are blocked (debug). `demo off` also ends `demo banner` and `demo pulse` |
