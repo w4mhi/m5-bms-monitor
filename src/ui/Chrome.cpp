@@ -76,7 +76,7 @@ void rightText(lgfx::LovyanGFX& g, const std::string& text, int extra, int top, 
 const char* menuName(const Model& m) {
   switch (m.screen) {
     case Screen::Pair: return "PAIR";
-    case Screen::Settings: return m.settingsPage == 0 ? "SETTINGS 1/2" : "SETTINGS 2/2";
+    case Screen::Settings: return m.settingsPage == 0 ? "SETTINGS 1/3" : m.settingsPage == 1 ? "SETTINGS 2/3" : "SETTINGS 3/3";
     case Screen::Alerts: return "ALERTS";
     case Screen::View: break;
   }

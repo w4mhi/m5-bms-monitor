@@ -116,6 +116,65 @@ void test_clamps_and_falls_back() {
   TEST_ASSERT_EQUAL(60, s.interval_min);
 }
 
+void test_on_battery_defaults_and_values() {
+  Settings s = Settings::fromIni(Ini());
+  TEST_ASSERT_EQUAL(60, s.on_battery.dim_after_s);
+  TEST_ASSERT_EQUAL(180, s.on_battery.sleep_after_s);
+  TEST_ASSERT_EQUAL(10, s.on_battery.read_min);
+  TEST_ASSERT_TRUE(s.on_battery.wake_dim);
+  TEST_ASSERT_EQUAL(300, s.readPeriodS(true));
+  TEST_ASSERT_EQUAL(600, s.readPeriodS(false));
+  s = Settings::fromIni(Ini::parse("[on_battery]\ndim_after_s = 0\nsleep_after_s = 5\nread_min = 90\nwake_screen = Off\n"));
+  TEST_ASSERT_EQUAL(0, s.on_battery.dim_after_s);
+  TEST_ASSERT_EQUAL(30, s.on_battery.sleep_after_s);
+  TEST_ASSERT_EQUAL(60, s.on_battery.read_min);
+  TEST_ASSERT_FALSE(s.on_battery.wake_dim);
+  Ini ini;
+  s.toIni(ini);
+  const Settings again = Settings::fromIni(Ini::parse(ini.serialize()));
+  TEST_ASSERT_EQUAL(0, again.on_battery.dim_after_s);
+  TEST_ASSERT_EQUAL(30, again.on_battery.sleep_after_s);
+  TEST_ASSERT_EQUAL(60, again.on_battery.read_min);
+  TEST_ASSERT_FALSE(again.on_battery.wake_dim);
+}
+
+void test_power_steppers() {
+  Settings s;
+  s.stepPower(PowerItem::DimBattery, 1);
+  TEST_ASSERT_EQUAL(120, s.on_battery.dim_after_s);
+  s.on_battery.dim_after_s = 600;
+  s.stepPower(PowerItem::DimBattery, 1);
+  TEST_ASSERT_EQUAL(0, s.on_battery.dim_after_s);  // never
+  s.stepPower(PowerItem::DimBattery, 1);
+  TEST_ASSERT_EQUAL(0, s.on_battery.dim_after_s);
+  s.stepPower(PowerItem::DimBattery, -1);
+  TEST_ASSERT_EQUAL(600, s.on_battery.dim_after_s);
+  s.stepPower(PowerItem::SleepBattery, -1);
+  TEST_ASSERT_EQUAL(120, s.on_battery.sleep_after_s);
+  s.on_battery.sleep_after_s = 30;
+  s.stepPower(PowerItem::SleepBattery, -1);
+  TEST_ASSERT_EQUAL(30, s.on_battery.sleep_after_s);
+  s.stepPower(PowerItem::ReadBattery, 1);
+  TEST_ASSERT_EQUAL(15, s.on_battery.read_min);
+  s.display.dim_after_s = 100;  // from config.ini, between two steps
+  s.stepPower(PowerItem::DimUsb, 1);
+  TEST_ASSERT_EQUAL(120, s.display.dim_after_s);
+}
+
+void test_expiry_covers_the_battery_period() {
+  Settings s;
+  TEST_ASSERT_EQUAL(900, s.expireS());
+  s.mqtt.on_battery = true;
+  TEST_ASSERT_EQUAL(1800, s.expireS());
+}
+
+void test_duration_label() {
+  TEST_ASSERT_EQUAL_STRING("Never", durationLabel(0).c_str());
+  TEST_ASSERT_EQUAL_STRING("30 s", durationLabel(30).c_str());
+  TEST_ASSERT_EQUAL_STRING("90 s", durationLabel(90).c_str());
+  TEST_ASSERT_EQUAL_STRING("3 min", durationLabel(180).c_str());
+}
+
 void test_ignores_duplicate_batteries_and_fifth_slot() {
   Settings s = Settings::fromIni(Ini::parse(
       "[battery1]\nmac = aa:aa:aa:aa:aa:01\n[battery2]\nmac = AA:AA:AA:AA:AA:01\n"
@@ -272,6 +331,10 @@ int main() {
   RUN_TEST(test_reads_every_field);
   RUN_TEST(test_retired_off_after_s_is_dropped_on_save);
   RUN_TEST(test_clamps_and_falls_back);
+  RUN_TEST(test_on_battery_defaults_and_values);
+  RUN_TEST(test_power_steppers);
+  RUN_TEST(test_expiry_covers_the_battery_period);
+  RUN_TEST(test_duration_label);
   RUN_TEST(test_ignores_duplicate_batteries_and_fifth_slot);
   RUN_TEST(test_round_trip_through_ini);
   RUN_TEST(test_to_ini_keeps_unknown_keys_and_drops_removed_battery);

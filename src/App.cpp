@@ -10,7 +10,6 @@
 #include "core/CsvFormat.h"
 #include "core/DemoData.h"
 #include "core/LowBattery.h"
-#include "core/PowerSense.h"
 #include "core/ViewMath.h"
 #include "hw/BmsClient.h"
 #include "hw/Board.h"
@@ -28,6 +27,7 @@ namespace {
 // Change this constant whenever the layout of Retained or BatteryState changes (the static_asserts below trip on a size or field-offset change).
 constexpr uint32_t kMagic = 0xB35A0002;
 constexpr uint32_t kSettingsDebounceMs = 2000;
+constexpr uint32_t kReadingShownMs = 5000;  // a wake with a dimmed screen shows the new values this long
 
 struct RetainedBattery {
   char mac[18];
@@ -70,20 +70,21 @@ void App::setup() {
   M5.Speaker.setVolume(160);
   power_.begin();
   const WakeReason wake = power_.wakeReason();
-  if (wake == WakeReason::Timer && !power_.onUsb()) power_.startDarkWake();
+  if (wake == WakeReason::Timer && !power_.onUsb()) power_.startReadingWake();
   ui_.begin();  // allocates the sprite; needs the display only, not the settings
   // Cold boot only (power-on, reset, flashing): the startup screen until setup is done. Timer and touch wakes skip it.
   const bool coldBoot = wake == WakeReason::ColdBoot;
   if (coldBoot) {
     M5.Speaker.begin();  // now, for the beep below: the Tab5's sound chip swallows what is played while it starts
     showSplash("Starting");
-    power_.update(DisplaySettings{});  // light the screen with the default brightness until the settings are read
+    power_.update(Settings{});  // light the screen with the default brightness until the settings are read
     splashShownMs_ = millis();
     showSplash("Reading settings");
   }
   store_.begin();
   settings_ = store_.load();
-  if (coldBoot) power_.update(settings_.display);  // the saved brightness
+  if (coldBoot) power_.update(settings_);  // the saved brightness
+  if (settings_.on_battery.wake_dim) power_.dimReadingWake();
   if (coldBoot && !settings_.mute) M5.Speaker.tone(2000, 200);  // switched on; waking from sleep stays silent
   timesync::beginFromRtc(settings_.timezone);
   mqtt_.setDeviceId(makeDeviceId());
@@ -99,7 +100,7 @@ void App::setup() {
   // Timer and touch wakes keep the saved schedule; a due poll runs at once either way.
   nextPollEpoch_ = wake != WakeReason::ColdBoot && restoreRetained(retainedNext) ? retainedNext : now;
   if (wake == WakeReason::Timer) {  // an early timer wake still polls instead of costing another awake cycle
-    const int64_t margin = std::max<int64_t>(5, settings_.interval_min * 60LL * 2 / 100);
+    const int64_t margin = std::max<int64_t>(5, settings_.readPeriodS(power_.onUsb()) * 2LL / 100);
     if (nextPollEpoch_ - now <= margin) nextPollEpoch_ = now;
   }
   Serial.printf("BMS Monitor %s, wake %d, %u batteries, device %s\n", FW_VERSION, static_cast<int>(wake),
@@ -135,7 +136,7 @@ void App::loop() {
   portalWasActive_ = portal_.active();
   timesync::loop();
   mqtt_.loop();
-  power_.update(settings_.display);
+  power_.update(settings_);
   const bool screenOn = power_.screenOn();
   if (screenOn && !screenWasOn_) {  // back from fully off: start on the overview
     if (settingsDirty_) flushSettings();
@@ -153,7 +154,7 @@ void App::loop() {
   screenWasFull_ = screenFull;
 
   const int64_t now = time(nullptr);
-  const int64_t period = settings_.interval_min * 60LL;
+  const int64_t period = settings_.readPeriodS(power_.onUsb());
   if (nextPollEpoch_ - now > period) nextPollEpoch_ = now + period;  // the clock moved back
   // A poll blocks for seconds; keep the portal responsive and run the due poll once it closes.
   const bool demo = demoCount_.has_value();
@@ -225,7 +226,8 @@ void App::pollAll(bool allowNet) {
     Serial.printf("%s %s: %s\n", iso.c_str(), b.name.c_str(), pollErrorCode(res.error));
   }
   model_.status.busy.clear();
-  nextPollEpoch_ = started + settings_.interval_min * 60LL;
+  nextPollEpoch_ = started + settings_.readPeriodS(power_.onUsb());
+  pollDoneMs_ = millis();
   if (!rows.empty()) csvOk_ = store_.ensureSd(!csvOk_) && appendCsv(local, timesync::clockValid(), rows);
   if (newAlert) {
     power_.noteActivity();
@@ -242,7 +244,7 @@ void App::publishAll(const std::string& iso) {
   if (!settings_.mqtt.enabled) return;
   if (!power_.onUsb() && !settings_.mqtt.on_battery) return;
   if (!mqtt_.connected()) return;
-  const int expire = settings_.interval_min * 60 * 3;
+  const int expire = settings_.expireS();
   for (const BatteryEntry& b : settings_.batteries) {
     const BatteryState& st = states_[b.mac];
     if (st.hasReading && !st.stale) mqtt_.publishBattery(b, st.reading, iso, expire);
@@ -277,7 +279,11 @@ void App::checkPower() {
   }
   if (realUsb) return;  // stays awake on real USB, whatever the simulation says
   if (portal_.active()) return;
-  if (!power_.darkWake() && power_.idleMs() < kBatterySleepS * 1000UL) return;  // a dark timer wake sleeps as soon as its poll is done
+  if (power_.readingWake()) {  // sleeps again as soon as its poll is done, or has been shown
+    if (power_.screenOn() && millis() - pollDoneMs_ < kReadingShownMs) return;
+  } else if (power_.idleMs() < settings_.on_battery.sleep_after_s * 1000UL) {
+    return;
+  }
   const int64_t secs = nextPollEpoch_ - static_cast<int64_t>(time(nullptr));
   if (secs < 5) return;  // a poll is due; stay awake for it
   enterSleep(secs);
@@ -426,7 +432,7 @@ void App::registerCommands() {
     }
     dirty_ = true;
   });
-  console::add("ui", "ui view <n> [cells] | settings <0|1> | alerts | pair | unit <C|F> | theme <hud|neon|meter|nixie|matrix>",
+  console::add("ui", "ui view <n> [cells] | settings <0-2> | alerts | pair | unit <C|F> | theme <hud|neon|meter|nixie|matrix>",
                [this](const console::Args& a) {
     endSplashHold();
     const std::string w = a.size() > 1 ? a[1] : "";
@@ -438,7 +444,7 @@ void App::registerCommands() {
       model_.confirmRemove = false;
     } else if (w == "settings") {
       model_.screen = ui::Screen::Settings;
-      model_.settingsPage = atoi(v.c_str()) == 1 ? 1 : 0;
+      model_.settingsPage = std::max(0, std::min(ui::kPowerPage, atoi(v.c_str())));
     } else if (w == "alerts") {
       model_.screen = ui::Screen::Alerts;
     } else if (w == "pair") {
@@ -454,7 +460,7 @@ void App::registerCommands() {
       themeOverride_.reset();
       for (int i = 0; i < 6 && settings_.display.theme != want; i++) handleAction(ui::Action::NextTheme, 0);
     } else {
-      Serial.println("usage: ui view <n> [cells] | settings <0|1> | alerts | pair | unit <C|F> | theme <hud|neon|meter|nixie|matrix>");
+      Serial.println("usage: ui view <n> [cells] | settings <0-2> | alerts | pair | unit <C|F> | theme <hud|neon|meter|nixie|matrix>");
       return;
     }
     dirty_ = true;
@@ -568,6 +574,11 @@ void App::registerCommands() {
                   static_cast<int>(p.getType()), power_.onUsb(), p.getVBUSVoltage(), p.getExtOutput(),
                   p.getBatteryVoltage(), static_cast<int>(p.getBatteryCurrent()), p.isCharging(), static_cast<int>(p.getBatteryLevel()));
     board::printPower();
+  });
+  console::add("log", "log [file]  - list the log files on the SD card, or print one", [this](const console::Args& a) {
+    if (!store_.sdMounted()) Serial.println("log: no SD card");
+    else if (a.size() > 1) printLog(a[1]);
+    else listLogs();
   });
   console::add("sleep", "sleep <s>   - deep sleep as on battery (debug)", [this](const console::Args& a) {
     const int64_t secs = a.size() > 1 ? atoll(a[1].c_str()) : 0;

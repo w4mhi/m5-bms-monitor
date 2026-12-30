@@ -196,8 +196,24 @@ void WideUi::drawSettings(const Model& m) {
   card(kMargin, kTop, kCardW, kBottom - kTop);
   card(2 * kMargin + kCardW, kTop, kCardW, kBottom - kTop);
 
+  if (m.settingsPage == kPowerPage) {
+    const OnBatterySettings& o = s.on_battery;
+    const auto stepper = [&](int x, int i, const char* label, const std::string& value, PowerItem item) {
+      row(x, y0 + i * kPitch, w, label, value, Action::PowerDown, Action::PowerUp, static_cast<int>(item));
+    };
+    text(tag(), "ON BATTERY", lx, kTop + 26, skin_->label);
+    stepper(lx, 0, "Dim after", durationLabel(o.dim_after_s), PowerItem::DimBattery);
+    stepper(lx, 1, "Sleep after", durationLabel(o.sleep_after_s), PowerItem::SleepBattery);
+    stepper(lx, 2, "Read every", durationLabel(o.read_min * 60), PowerItem::ReadBattery);
+    row(lx, y0 + 3 * kPitch, w, "Wake to read", o.wake_dim ? "DIMMED" : "DARK", Action::ToggleWakeScreen, Action::ToggleWakeScreen);
+    text(tag(), "ON USB", rx, kTop + 26, skin_->label);
+    stepper(rx, 0, "Dim after", durationLabel(s.display.dim_after_s), PowerItem::DimUsb);
+    row(rx, y0 + kPitch, w, "Read every", fmt("%d min", s.interval_min), Action::IntervalDown, Action::IntervalUp);
+    button(lx, y0 + 7 * kPitch + 10, (w - 16) / 2, 60, "BACK", Action::GoSettings, 0, skin_->accent, skin_->accent);
+    return;
+  }
   text(tag(), "MONITOR", lx, kTop + 26, skin_->label);
-  row(lx, y0, w, "Read every", fmt("%d min", s.interval_min), Action::IntervalDown, Action::IntervalUp);
+  row(lx, y0, w, "Read on USB", fmt("%d min", s.interval_min), Action::IntervalDown, Action::IntervalUp);
   row(lx, y0 + kPitch, w, "Brightness", fmt("%d%%", s.display.brightness_pct), Action::BrightnessDown, Action::BrightnessUp);
   row(lx, y0 + 2 * kPitch, w, "Theme", themeLabel(m.theme), Action::NextTheme, Action::NextTheme);
   row(lx, y0 + 3 * kPitch, w, "Temperature", std::string("\xC2\xB0") + view::unitLetter(m.unit), Action::ToggleTempUnit,
@@ -205,9 +221,10 @@ void WideUi::drawSettings(const Model& m) {
   toggle(lx, y0 + 4 * kPitch, w, "MQTT", s.mqtt.enabled, Action::ToggleMqtt);
   toggle(lx, y0 + 5 * kPitch, w, "Alert sound", !s.mute, Action::ToggleMute);
   toggle(lx, y0 + 6 * kPitch, w, "Touch feedback", s.touch_feedback, Action::ToggleTouchFeedback);
-  const int half = (w - 16) / 2, by = y0 + 7 * kPitch + 10;
-  button(lx, by, half, 60, "PAIR BATTERIES", Action::OpenPair, 0, skin_->accent, skin_->accent);
-  button(lx + half + 16, by, half, 60, "NETWORK", Action::StartPortal, 0, skin_->accent, skin_->accent);
+  const int third = (w - 32) / 3, by = y0 + 7 * kPitch + 10;
+  button(lx, by, third, 60, "PAIR", Action::OpenPair, 0, skin_->accent, skin_->accent);
+  button(lx + third + 16, by, third, 60, "POWER", Action::OpenPower, 0, skin_->accent, skin_->accent);
+  button(lx + 2 * (third + 16), by, third, 60, "NETWORK", Action::StartPortal, 0, skin_->accent, skin_->accent);
 
   const AlertLimits& l = s.alerts;
   text(tag(), "ALERT LIMITS", rx, kTop + 26, skin_->label);

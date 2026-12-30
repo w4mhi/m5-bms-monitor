@@ -101,6 +101,12 @@ Settings Settings::fromIni(const Ini& ini) {
   DisplaySettings& d = s.display;
   d.brightness_pct = clampi(toInt(ini.get("display", "brightness"), d.brightness_pct), 5, 100);
   d.dim_after_s = clampi(toInt(ini.get("display", "dim_after_s"), d.dim_after_s), 0, 86400);
+  OnBatterySettings& o = s.on_battery;
+  o.dim_after_s = clampi(toInt(ini.get("on_battery", "dim_after_s"), o.dim_after_s), 0, 86400);
+  o.sleep_after_s = clampi(toInt(ini.get("on_battery", "sleep_after_s"), o.sleep_after_s), 30, 86400);
+  o.read_min = clampi(toInt(ini.get("on_battery", "read_min"), o.read_min), 1, 60);
+  o.wake_dim = lower(ini.get("on_battery", "wake_screen", "dim")) != "off";
+
   const std::string theme = lower(ini.get("display", "theme"));
   d.theme = ThemeId::Hud;
   for (ThemeId t : {ThemeId::Neon, ThemeId::Meter, ThemeId::Nixie, ThemeId::Matrix})
@@ -158,6 +164,11 @@ void Settings::toIni(Ini& ini) const {
   ini.set("display", "theme", themeName(display.theme));
   ini.set("display", "temp_unit", tempUnitName(display.temp_unit));
 
+  ini.set("on_battery", "dim_after_s", std::to_string(on_battery.dim_after_s));
+  ini.set("on_battery", "sleep_after_s", std::to_string(on_battery.sleep_after_s));
+  ini.set("on_battery", "read_min", std::to_string(on_battery.read_min));
+  ini.set("on_battery", "wake_screen", on_battery.wake_dim ? "dim" : "off");
+
   ini.set("alerts", "soc_low_pct", std::to_string(alerts.soc_low_pct));
   ini.set("alerts", "cell_low_v", fmt2(alerts.cell_low_v));
   ini.set("alerts", "cell_high_v", fmt2(alerts.cell_high_v));
@@ -192,6 +203,42 @@ void Settings::toIni(Ini& ini) const {
     ini.set(sec, "mac", batteries[i].mac);
     ini.set(sec, "addr_type", std::to_string(batteries[i].addr_type));
   }
+}
+
+int Settings::expireS() const {
+  return 3 * (mqtt.on_battery ? std::max(readPeriodS(true), readPeriodS(false)) : readPeriodS(true));
+}
+
+void Settings::stepPower(PowerItem item, int dir) {
+  static const std::vector<int> kDim = {15, 30, 60, 120, 300, 600, 0};  // 0 = never, after the longest
+  static const std::vector<int> kSleep = {30, 60, 120, 180, 300, 600, 1800};
+  static const std::vector<int> kRead = {1, 2, 5, 10, 15, 30, 60};
+  const bool dim = item == PowerItem::DimUsb || item == PowerItem::DimBattery;
+  const std::vector<int>& steps = dim ? kDim : item == PowerItem::SleepBattery ? kSleep : kRead;
+  int& v = item == PowerItem::DimUsb         ? display.dim_after_s
+           : item == PowerItem::DimBattery   ? on_battery.dim_after_s
+           : item == PowerItem::SleepBattery ? on_battery.sleep_after_s
+                                             : on_battery.read_min;
+  const auto rank = [dim](int x) { return dim && x == 0 ? 1000000 : x; };
+  const int now = rank(v);
+  if (dir > 0) {
+    for (int x : steps)
+      if (rank(x) > now) {
+        v = x;
+        return;
+      }
+  } else {
+    for (size_t i = steps.size(); i-- > 0;)
+      if (rank(steps[i]) < now) {
+        v = steps[i];
+        return;
+      }
+  }
+}
+
+std::string durationLabel(int seconds) {
+  if (seconds <= 0) return "Never";
+  return seconds % 60 ? std::to_string(seconds) + " s" : std::to_string(seconds / 60) + " min";
 }
 
 int Settings::findBattery(const std::string& mac) const {

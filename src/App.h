@@ -42,6 +42,7 @@ class App {
   ui::ActiveUi ui_;
   ui::Model model_;
   std::map<std::string, BatteryState> states_;  // by MAC
+  uint32_t pollDoneMs_ = 0;
   int64_t nextPollEpoch_ = 0;
   bool pollRequested_ = false;
   static constexpr uint32_t kPulseFrameMs = 125;

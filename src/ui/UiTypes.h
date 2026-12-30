@@ -12,12 +12,15 @@ namespace bms::ui {
 
 enum class Screen { View, Pair, Settings, Alerts };
 
+constexpr int kPowerPage = 2;  // Model::settingsPage: dimming, sleep and readings on battery
+
 enum class Action {
   None, OpenDetail, OpenPair, OpenAlerts,
   StartScan, ToggleShowAll, AddFound, RemoveBattery,
   IntervalDown, IntervalUp, BrightnessDown, BrightnessUp, ToggleMqtt, ToggleMute, ToggleTouchFeedback, StartPortal,
   LimitDown, LimitUp,
   ToggleCells, NextTheme, ToggleTempUnit, SettingsNextPage,
+  PowerDown, PowerUp, ToggleWakeScreen, OpenPower,  // PowerDown and PowerUp: arg = PowerItem
   GoOverview, GoSettings, PollNow, CloseSetup  // the Tab5's tab bar: the Core2 has buttons for these
 };
 
@@ -64,7 +67,7 @@ struct Model {
   bool blinkOn = true;  // draw discharge (Down) marks this frame: view::blinkOn, forced on for shot
   int pulse = -1;  // Neon charging pulse (view::framePulse): -1 the resting level, else 0..255
   bool cellsPage = false;  // single view: cells page instead of the gauge
-  int settingsPage = 0;    // 0 or 1
+  int settingsPage = 0;    // 0 to kPowerPage; the Tab5 has all but the power page on page 0
   bool demo = false;       // batteries come from `demo <n>` (also `demo 0`: none)
   bool confirmRemove = false;
   std::vector<BatteryView> batteries;

@@ -1,6 +1,5 @@
 #include "PowerManager.h"
 #include <M5Unified.h>
-#include "core/PowerSense.h"
 
 namespace bms {
 
@@ -20,7 +19,7 @@ bool PowerManager::onUsb() const {
   // so unplugging never puts the device straight to sleep.
   if (!first && usb != usb_) {
     lastActivityMs_ = now;
-    darkWake_ = false;
+    readingWake_ = false;
   }
   usb_ = usb;
   return usb_;
@@ -37,23 +36,24 @@ int PowerManager::batteryPct() const {
 
 void PowerManager::noteActivity() {
   lastActivityMs_ = millis();
-  darkWake_ = false;
+  readingWake_ = false;
 }
 
-void PowerManager::startDarkWake() {
-  darkWake_ = true;
+void PowerManager::startReadingWake() {
+  readingWake_ = true;
   board::screenOff();
   screen_ = Screen::Off;
 }
 
 uint32_t PowerManager::idleMs() const { return millis() - lastActivityMs_; }
 
-void PowerManager::update(const DisplaySettings& d) {
-  if (darkWake_) return;
+void PowerManager::update(const Settings& s) {
+  if (readingWake_ && !dimWake_) return;
+  const DisplaySettings& d = s.display;
   // Idle time only dims here. On battery App::checkPower() then puts the device to sleep; on USB it stays dim for good.
   Screen want = Screen::On;
-  const uint32_t dimS = dimDelayS(d.dim_after_s, onUsb());
-  if (dimS > 0 && idleMs() > dimS * 1000UL) want = Screen::Dim;
+  const uint32_t dimS = onUsb() ? d.dim_after_s : s.on_battery.dim_after_s;
+  if (readingWake_ || (dimS > 0 && idleMs() > dimS * 1000UL)) want = Screen::Dim;
   if (want == screen_ && d.brightness_pct == appliedBrightness_) return;
   if (screen_ == Screen::Off) M5.Display.wakeup();  // begin or a dark wake
   board::setBacklight(d.brightness_pct, want == Screen::Dim);
