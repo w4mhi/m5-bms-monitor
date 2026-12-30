@@ -75,6 +75,7 @@ void App::setup() {
   // Cold boot only (power-on, reset, flashing): the startup screen until setup is done. Timer and touch wakes skip it.
   const bool coldBoot = wake == WakeReason::ColdBoot;
   if (coldBoot) {
+    M5.Speaker.begin();  // now, for the beep below: the Tab5's sound chip swallows what is played while it starts
     showSplash("Starting");
     power_.update(DisplaySettings{});  // light the screen with the default brightness until the settings are read
     splashShownMs_ = millis();
@@ -83,7 +84,7 @@ void App::setup() {
   store_.begin();
   settings_ = store_.load();
   if (coldBoot) power_.update(settings_.display);  // the saved brightness
-  if (coldBoot && !settings_.mute) M5.Speaker.tone(2000, 80);  // switched on; waking from sleep stays silent
+  if (coldBoot && !settings_.mute) M5.Speaker.tone(2000, 200);  // switched on; waking from sleep stays silent
   timesync::beginFromRtc(settings_.timezone);
   mqtt_.setDeviceId(makeDeviceId());
   if (coldBoot) showSplash("Starting Bluetooth");
@@ -460,9 +461,9 @@ void App::registerCommands() {
     Serial.printf("ui %s %s\n", w.c_str(), v.c_str());
   });
   console::add("status", "status      - settings and last readings", [this](const console::Args&) {
-    Serial.printf("wake %d  fw %s  sd %s  wifi %s  mqtt %s  usb %d  battery %d%%  next poll in %lld s\n", static_cast<int>(wake_), FW_VERSION,
+    Serial.printf("wake %d  fw %s  sd %s  wifi %s  mqtt %s  usb %d  battery %d%%  mute %d  next poll in %lld s\n", static_cast<int>(wake_), FW_VERSION,
                   store_.sdMounted() ? "ok" : "missing", wifi_.connected() ? wifi_.ip().c_str() : "off",
-                  mqtt_.connected() ? "connected" : "off", power_.onUsb(), power_.batteryPct(),
+                  mqtt_.connected() ? "connected" : "off", power_.onUsb(), power_.batteryPct(), settings_.mute,
                   static_cast<long long>(nextPollEpoch_ - static_cast<int64_t>(time(nullptr))));
     Serial.printf("  heap free %u  min free %u  largest internal block %u\n", static_cast<unsigned>(ESP.getFreeHeap()),
                   static_cast<unsigned>(ESP.getMinFreeHeap()),
