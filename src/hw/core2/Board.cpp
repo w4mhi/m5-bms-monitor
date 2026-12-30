@@ -2,7 +2,9 @@
 #include <M5Unified.h>
 #include <SD.h>
 #include <SPI.h>
+#include <esp_sleep.h>
 #include <algorithm>
+#include "core/PowerSense.h"
 
 namespace bms::board {
 
@@ -36,7 +38,7 @@ int readBatteryPct() {
   // The level comes from the same reading, linear from 3.30 V = 0 % to 4.10 V = 100 % (M5Unified's AXP192 formula).
   const int mv = M5.Power.getBatteryVoltage();
   if (mv < 2500) return -1;
-  return std::max(0, std::min(100, (mv - 3300) * 100 / 800));
+  return cellLevelPct(mv);
 }
 
 // Waits for the end of the buzz (40 ms) rather than leave the motor to the loop, which a reading can hold up for seconds.
@@ -45,6 +47,31 @@ void touchFeedback() {
   M5.Power.setVibration(255);  // the motor needs full level to start in so short a time
   delay(40);
   M5.Power.setVibration(0);
+}
+
+WakeReason wakeReason() {
+  const uint32_t causes = esp_sleep_get_wakeup_causes();
+  // A touch wins over a simultaneous timer wake: the user is at the device.
+  if (causes & (1UL << ESP_SLEEP_WAKEUP_EXT0)) return WakeReason::Touch;
+  if (causes & (1UL << ESP_SLEEP_WAKEUP_TIMER)) return WakeReason::Timer;
+  return WakeReason::ColdBoot;
+}
+
+void setBacklight(int brightnessPct, bool dimmed) {
+  const int pct = dimmed ? std::max(5, brightnessPct / 4) : brightnessPct;
+  M5.Display.setBrightness(static_cast<uint8_t>(pct * 255 / 100));
+}
+
+void screenOff() {
+  M5.Display.setBrightness(0);
+  M5.Display.sleep();
+}
+
+void sleepFor(uint32_t seconds) {
+  // AXP192 rails keep their state through ESP32 deep sleep: release the speaker amp and the motor first.
+  M5.Speaker.end();
+  M5.Power.setVibration(0);
+  M5.Power.deepSleep(static_cast<uint64_t>(seconds) * 1000000ULL, true);
 }
 
 void printPower() {

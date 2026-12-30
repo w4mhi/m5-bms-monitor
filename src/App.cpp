@@ -10,6 +10,7 @@
 #include "core/CsvFormat.h"
 #include "core/DemoData.h"
 #include "core/LowBattery.h"
+#include "core/PowerSense.h"
 #include "core/ViewMath.h"
 #include "hw/BmsClient.h"
 #include "hw/Board.h"
@@ -26,7 +27,6 @@ namespace {
 // Change this constant whenever the layout of Retained or BatteryState changes (the static_asserts below trip on a size or field-offset change).
 constexpr uint32_t kMagic = 0xB35A0002;
 constexpr uint32_t kSettingsDebounceMs = 2000;
-constexpr uint32_t kIdleBeforeSleepMs = 30000;
 
 struct RetainedBattery {
   char mac[18];
@@ -142,6 +142,7 @@ void App::loop() {
   // Dimming (or going dark) ends the visit: save pending settings and return to the overview, closing menus and
   // cancelling a half-finished REMOVE. On USB the screen only dims, so this is the idle path back to the overview.
   const bool screenFull = power_.screenFull();
+  if (screenOn) ui_.setDimmed(!screenFull);
   if (screenWasFull_ && !screenFull) {
     if (settingsDirty_) flushSettings();
     goOverview();
@@ -278,7 +279,7 @@ void App::checkPower() {
   }
   if (realUsb) return;  // stays awake on real USB, whatever the simulation says
   if (portal_.active()) return;
-  if (!power_.darkWake() && power_.idleMs() < kIdleBeforeSleepMs) return;  // a dark timer wake sleeps as soon as its poll is done
+  if (!power_.darkWake() && power_.idleMs() < kBatterySleepS * 1000UL) return;  // a dark timer wake sleeps as soon as its poll is done
   const int64_t secs = nextPollEpoch_ - static_cast<int64_t>(time(nullptr));
   if (secs < 5) return;  // a poll is due; stay awake for it
   enterSleep(secs);

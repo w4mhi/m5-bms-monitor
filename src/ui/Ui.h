@@ -42,6 +42,7 @@ class Ui {
   // only their rects. Returns false, drawing nothing, without such cells (hasPulseCells).
   bool renderTick(const Model&) { return false; }  // the Tab5's partial frame (WideUi); here every frame is full
   bool renderPulse(const Model& m);
+  void setDimmed(bool) {}  // the Tab5 also darkens its colours (WideUi); here the backlight alone does it
   // The sprite holds a full frame with pulse cells that renderPulse can redraw alone: none after a startup screen,
   // on the setup screen (it has none) or without a sprite.
   bool hasPulseCells() const { return canvas_ && !pulses_.empty(); }

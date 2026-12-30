@@ -28,6 +28,7 @@ class WideUi {
   bool renderTick(const Model& m);
   bool renderPulse(const Model& m);  // redraws only the pulsing battery cells; false without any
   bool hasPulseCells() const { return canvas_ && !pulses_.empty(); }
+  void setDimmed(bool dimmed);  // darker colours on the panel (the sprite keeps the normal ones)
   void showSplash(const std::string& status);
   Hit hitAt(int x, int y) const;
   bool showPress(const Hit& h);  // lights up a touched area until the next render(); false when it cannot
@@ -39,6 +40,8 @@ class WideUi {
   lgfx::LovyanGFX* gfx_ = nullptr;  // the sprite, or the display if the sprite could not be allocated
   std::vector<uint16_t> shown_;     // what the panel shows, to find changed tiles
   bool shownValid_ = false;
+  bool dimmed_ = false;
+  std::vector<uint16_t> dimBuf_;  // one row of tiles in the darker colours
   bool splashLogoDrawn_ = false;
   std::vector<Hit> hits_;
   std::vector<PulseCell> pulses_;
