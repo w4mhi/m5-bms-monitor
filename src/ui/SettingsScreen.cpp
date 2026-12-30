@@ -10,7 +10,7 @@ void Ui::drawSettings(const Model& m) {
   const Settings& s = *m.settings;
   int y = top_ + 4;
   if (m.settingsPage == 0) {
-    stepperRow(y, "Interval", fmt("%d min", s.interval_min), Action::IntervalDown, Action::IntervalUp);
+    stepperRow(y, "USB read", fmt("%d min", s.interval_min), Action::IntervalDown, Action::IntervalUp);
     y += 34;
     stepperRow(y, "Brightness", fmt("%d%%", s.display.brightness_pct), Action::BrightnessDown, Action::BrightnessUp);
     y += 34;
@@ -30,6 +30,19 @@ void Ui::drawSettings(const Model& m) {
     std::string note = line("Next reading %d:%02d   %s");
     if (c.textWidth(note.c_str()) > 304) note = line("Next %d:%02d %s");
     c.drawString(note.c_str(), 8, y);
+    return;
+  }
+  if (m.settingsPage == kPowerPage) {
+    const OnBatterySettings& o = s.on_battery;
+    const auto stepper = [&](const char* label, const std::string& value, PowerItem item) {
+      stepperRow(y, label, value, Action::PowerDown, Action::PowerUp, static_cast<int>(item));
+      y += 34;
+    };
+    stepper("USB dim", durationLabel(s.display.dim_after_s), PowerItem::DimUsb);
+    stepper("Bat dim", durationLabel(o.dim_after_s), PowerItem::DimBattery);
+    stepper("Bat sleep", durationLabel(o.sleep_after_s), PowerItem::SleepBattery);
+    stepper("Bat read", durationLabel(o.read_min * 60), PowerItem::ReadBattery);
+    stepperRow(y, "Bat wake", o.wake_dim ? "Dim" : "Dark", Action::ToggleWakeScreen, Action::ToggleWakeScreen);
     return;
   }
   toggleRow(y, "MQTT", s.mqtt.enabled, Action::ToggleMqtt);

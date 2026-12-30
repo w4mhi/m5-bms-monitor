@@ -172,11 +172,21 @@ void App::handleAction(ui::Action a, int arg) {
     case Action::IntervalDown:
     case Action::IntervalUp: {
       s.interval_min = stepInterval(s.interval_min, a == Action::IntervalUp ? 1 : -1);
-      const int64_t latest = static_cast<int64_t>(time(nullptr)) + s.interval_min * 60LL;
-      if (nextPollEpoch_ > latest) nextPollEpoch_ = latest;
-      touchSettings();
+      touchSettings();  // loop() brings the next reading forward if it is now too far away
       break;
     }
+    case Action::PowerDown:
+    case Action::PowerUp:
+      s.stepPower(static_cast<PowerItem>(arg), a == Action::PowerUp ? 1 : -1);
+      touchSettings();
+      break;
+    case Action::ToggleWakeScreen:
+      s.on_battery.wake_dim = !s.on_battery.wake_dim;
+      touchSettings();
+      break;
+    case Action::OpenPower:
+      model_.settingsPage = ui::kPowerPage;
+      break;
     case Action::BrightnessDown:
       s.display.brightness_pct = s.display.brightness_pct > 10 ? s.display.brightness_pct - 10 : 5;
       touchSettings();
@@ -225,7 +235,7 @@ void App::handleAction(ui::Action a, int arg) {
       touchSettings();
       break;
     case Action::SettingsNextPage:
-      model_.settingsPage = (model_.settingsPage + 1) % 2;
+      model_.settingsPage = (model_.settingsPage + 1) % (ui::kPowerPage + 1);
       break;
     case Action::GoOverview:
       if (settingsDirty_) flushSettings();

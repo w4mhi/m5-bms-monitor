@@ -7,11 +7,8 @@ namespace bms {
 int cellLevelPct(int cellMv);
 
 // On the internal battery an untouched screen dims, then the device sleeps.
-constexpr uint32_t kBatteryDimS = 30;
-constexpr uint32_t kBatterySleepS = 60;
 
 // Seconds without a touch until the screen dims, 0 = never. `dimAfterS` is the setting: on battery it can only shorten.
-uint32_t dimDelayS(int dimAfterS, bool onUsb);
 
 // Tells USB from battery power on a board that cannot measure the USB voltage, from the battery's current: on USB the
 // battery charges or rests, without it the battery feeds the board.

@@ -57,15 +57,6 @@ void test_computer_on_usb_wins() {
   for (int i = 0; i < 5; i++) TEST_ASSERT_TRUE(s.step(-300, true));
 }
 
-void test_dim_delay() {
-  TEST_ASSERT_EQUAL(120, dimDelayS(120, true));
-  TEST_ASSERT_EQUAL(30, dimDelayS(120, false));
-  TEST_ASSERT_EQUAL(10, dimDelayS(10, false));
-  TEST_ASSERT_EQUAL(0, dimDelayS(0, true));
-  TEST_ASSERT_EQUAL(0, dimDelayS(0, false));
-  TEST_ASSERT_TRUE(kBatteryDimS < kBatterySleepS);
-}
-
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_cell_level);
@@ -75,6 +66,5 @@ int main() {
   RUN_TEST(test_load_peak_does_not_add_up);
   RUN_TEST(test_plugging_in_counts_at_once);
   RUN_TEST(test_computer_on_usb_wins);
-  RUN_TEST(test_dim_delay);
   return UNITY_END();
 }

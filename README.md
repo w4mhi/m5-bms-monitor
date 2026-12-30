@@ -154,8 +154,8 @@ The three buttons are labelled on the bar at the bottom of the screen.
   cancels CONFIRM (PREV, NEXT, a tap on the cell list, or MODE).
 - **No batteries paired:** the screen says `NO BATTERIES PAIRED` and `TAP TO PAIR`; tap the
   screen to open Pair.
-- **Settings:** page 1 has Interval, Brightness, Theme and Temperature; page 2 has MQTT, Alert
-  sound, Touch feedback, Pair, Alerts and Network. Theme steps through all five (see [Themes](#themes)).
+- **Settings:** page 1 has USB read (the interval), Brightness, Theme and Temperature; page 2 has MQTT, Alert
+  sound, Touch feedback, Pair, Alerts and Network; page 3 has the [power](#power) times. Theme steps through all five (see [Themes](#themes)).
   Temperature switches the screens between °C and °F. The log file, the MQTT messages and the limits in `config.ini` stay in °C.
 
 ## Themes
@@ -333,6 +333,12 @@ temp_unit = C
 brightness = 60
 dim_after_s = 120
 
+[on_battery]
+dim_after_s = 60
+sleep_after_s = 180
+read_min = 10
+wake_screen = dim
+
 [alerts]
 soc_low_pct = 20
 cell_low_v = 3.00
@@ -365,14 +371,18 @@ addr_type = 0
 
 | Section | Key | Default | Allowed |
 | --- | --- | --- | --- |
-| `general` | `interval_min` | 5 | 1-60 (the on-screen stepper offers 1, 2, 5, 10, 15, 30, 60) |
+| `general` | `interval_min` | 5 | minutes between readings on USB, 1-60 (the on-screen stepper offers 1, 2, 5, 10, 15, 30, 60) |
 | `general` | `timezone` | `PST8PDT,M3.2.0,M11.1.0` | POSIX TZ string; empty keeps the default |
 | `general` | `mute` | false | boolean; the Settings screen shows it as "Alert sound" |
 | `general` | `touch_feedback` | true | boolean; each press gives a short buzz (Core2) or click (Tab5) |
 | `display` | `theme` | `hud` | `hud`, `neon`, `meter`, `nixie` or `matrix`; anything else falls back to `hud` |
 | `display` | `temp_unit` | `C` | `C` or `F` for the screens; anything else falls back to `C`. Logs, MQTT and the `temp_high_c` limit stay in °C |
 | `display` | `brightness` | 60 | 5-100 (%) |
-| `display` | `dim_after_s` | 120 | 0-86400; 0 = never dim |
+| `display` | `dim_after_s` | 120 | on USB; 0-86400; 0 = never dim |
+| `on_battery` | `dim_after_s` | 60 | 0-86400; 0 = never dim |
+| `on_battery` | `sleep_after_s` | 180 | 30-86400 |
+| `on_battery` | `read_min` | 10 | minutes between readings on battery, 1-60 |
+| `on_battery` | `wake_screen` | `dim` | the screen while it wakes to read: `dim` or `off` |
 | `alerts` | `soc_low_pct` | 20 | 0-100 |
 | `alerts` | `cell_low_v` | 3.00 | 2.0-4.5 |
 | `alerts` | `cell_high_v` | 3.65 | 2.0-4.5 |
@@ -424,12 +434,13 @@ A change made with the card in is written to both places at once and does not cr
   first touch on a dimmed screen only brightens it. With `dim_after_s = 0` the screen never dims, so nothing returns
   by itself. The old `off_after_s` setting is retired: a leftover
   `off_after_s` line is dropped from `config.ini` on the next save.
-- **On the internal battery:** the screen dims after 30 s without a touch (sooner if `dim_after_s` is shorter, never if it is 0)
-  and the device sleeps after 60 s. It wakes on
-  the timer for the next reading, or on a tap (Core2: a touch on the screen; Tab5: a tap or knock anywhere). A timer wake keeps the screen dark, reads,
-  logs, publishes if allowed, and goes back to sleep right after the poll; a tap or a new
-  alert lights the screen and the 60 s rule applies. It stays awake if a reading is less
-  than 5 s away or a setup page is open.
+- **On the internal battery:** the `[on_battery]` settings apply. By default the screen dims after 1 min without a
+  touch, the device sleeps after 3 min and reads every 10 min. It wakes on the timer for the next reading, or on a tap
+  (Core2: a touch on the screen; Tab5: a tap or knock anywhere). A timer wake shows the screen dimmed, reads, logs,
+  publishes if allowed, shows the new values for 5 s and goes back to sleep. With `wake_screen = off` the screen stays
+  dark and it sleeps right after the reading. A tap or a new alert lights the screen and the sleep time starts again.
+  It stays awake if a reading is less than 5 s away or a setup page is open.
+- **Changing the times:** page 3 of Settings on the Core2, the POWER button in Settings on the Tab5, or `config.ini`.
 - **Setup page:** while it is open (on your WiFi or as the hotspot), the setup screen replaces
   the screen's content; only CLOSE (middle button) acts.
 - **USB detection:** on the Core2 v1 (AXP192) USB is the AXP192 ACIN input above 4 V. VBUS
@@ -485,7 +496,7 @@ Device id `<device>` is the last three bytes of the ESP32 MAC in hex (6 characte
   volts). The three `cell_*` summary keys appear only when `cell_count` > 0. It has no battery name, MAC or status field. Only fresh readings are published.
 - Home Assistant discovery under `homeassistant/sensor/bms_<mac>/<key>/config`; each battery
   appears as its own device `bms_<mac>` with one sensor per value and per cell.
-- Each sensor sets `expire_after` to 3 x `interval_min` (in seconds). Home Assistant marks it
+- Each sensor sets `expire_after` to 3 x `interval_min` (in seconds; with `[mqtt] on_battery = true` 3 x the longer of `interval_min` and `read_min`). Home Assistant marks it
   unavailable when no state arrives for that long. That is a timeout, not a count of
   missed readings. Discovery is re-sent on each MQTT connect, so a changed interval takes
   effect then.

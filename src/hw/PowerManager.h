@@ -12,9 +12,10 @@ class PowerManager {
   bool onUsb() const;       // USB power present (read at most once a second)
   int batteryPct() const;   // device battery, -1 when unknown or the read looks failed (read at most once a second)
   void noteActivity();      // a touch or button: restart the idle timer, and light a dark wake
-  void startDarkWake();     // timer wake: keep the screen off until noteActivity()
-  bool darkWake() const { return darkWake_; }
-  void update(const DisplaySettings& d);  // dims or wakes the screen
+  void startReadingWake();  // timer wake: screen off (or dimmed, see dimReadingWake) until noteActivity()
+  void dimReadingWake() { dimWake_ = readingWake_; }  // show the screen dimmed during this timer wake
+  bool readingWake() const { return readingWake_; }
+  void update(const Settings& s);  // dims or wakes the screen
   bool screenOn() const { return screen_ != Screen::Off; }
   bool screenFull() const { return screen_ == Screen::On; }  // on and not dimmed
   uint32_t idleMs() const;
@@ -30,7 +31,8 @@ class PowerManager {
   mutable bool usb_ = true;
   mutable uint32_t usbReadMs_ = 0;
   mutable bool usbRead_ = false;
-  mutable bool darkWake_ = false;  // onUsb() clears it on a power-source change
+  bool dimWake_ = false;  // counts only while readingWake_
+  mutable bool readingWake_ = false;  // onUsb() clears it on a power-source change
   mutable int pct_ = -1;
   mutable uint32_t pctReadMs_ = 0;
   mutable bool pctRead_ = false;
