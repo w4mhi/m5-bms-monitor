@@ -14,7 +14,8 @@ bool readUsb();          // USB power present
 int readBatteryPct();    // the device's own battery, -1 = unknown
 void touchFeedback();    // confirms a press: a short buzz (Core2) or click (Tab5, which has no motor)
 WakeReason wakeReason();           // why this boot happened
-void sleepFor(uint32_t seconds);   // low-power sleep; the timer or a tap ends it with a restart
+// Low-power sleep; the timer or a tap ends it with a restart. tapMg: the jolt that counts as a tap (Tab5 only).
+void sleepFor(uint32_t seconds, int tapMg);
 void setBacklight(int brightnessPct, bool dimmed);  // for the brightness setting, 1-100
 void screenOff();                  // for a reading in the dark: a touch must still be noticed
 void printPower();       // raw power readings for the `power` command

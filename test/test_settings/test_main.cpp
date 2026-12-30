@@ -121,10 +121,11 @@ void test_on_battery_defaults_and_values() {
   TEST_ASSERT_EQUAL(60, s.on_battery.dim_after_s);
   TEST_ASSERT_EQUAL(180, s.on_battery.sleep_after_s);
   TEST_ASSERT_EQUAL(10, s.on_battery.read_min);
+  TEST_ASSERT_EQUAL(75, s.on_battery.tap_mg);
   TEST_ASSERT_TRUE(s.on_battery.wake_dim);
   TEST_ASSERT_EQUAL(300, s.readPeriodS(true));
   TEST_ASSERT_EQUAL(600, s.readPeriodS(false));
-  s = Settings::fromIni(Ini::parse("[on_battery]\ndim_after_s = 0\nsleep_after_s = 5\nread_min = 90\nwake_screen = Off\n"));
+  s = Settings::fromIni(Ini::parse("[on_battery]\ndim_after_s = 0\nsleep_after_s = 5\nread_min = 90\ntap_mg = 80\nwake_screen = Off\n"));
   TEST_ASSERT_EQUAL(0, s.on_battery.dim_after_s);
   TEST_ASSERT_EQUAL(30, s.on_battery.sleep_after_s);
   TEST_ASSERT_EQUAL(60, s.on_battery.read_min);
@@ -135,6 +136,7 @@ void test_on_battery_defaults_and_values() {
   TEST_ASSERT_EQUAL(0, again.on_battery.dim_after_s);
   TEST_ASSERT_EQUAL(30, again.on_battery.sleep_after_s);
   TEST_ASSERT_EQUAL(60, again.on_battery.read_min);
+  TEST_ASSERT_EQUAL(80, again.on_battery.tap_mg);
   TEST_ASSERT_FALSE(again.on_battery.wake_dim);
 }
 
@@ -156,6 +158,10 @@ void test_power_steppers() {
   TEST_ASSERT_EQUAL(30, s.on_battery.sleep_after_s);
   s.stepPower(PowerItem::ReadBattery, 1);
   TEST_ASSERT_EQUAL(15, s.on_battery.read_min);
+  s.stepPower(PowerItem::TapStrength, 1);
+  TEST_ASSERT_EQUAL(100, s.on_battery.tap_mg);
+  s.stepPower(PowerItem::TapStrength, -1);
+  TEST_ASSERT_EQUAL(75, s.on_battery.tap_mg);
   s.display.dim_after_s = 100;  // from config.ini, between two steps
   s.stepPower(PowerItem::DimUsb, 1);
   TEST_ASSERT_EQUAL(120, s.display.dim_after_s);

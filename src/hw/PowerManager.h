@@ -19,7 +19,7 @@ class PowerManager {
   bool screenOn() const { return screen_ != Screen::Off; }
   bool screenFull() const { return screen_ == Screen::On; }  // on and not dimmed
   uint32_t idleMs() const;
-  void sleepFor(uint32_t seconds);  // deep sleep; wakes on the timer or a touch
+  void sleepFor(uint32_t seconds, int tapMg);  // deep sleep; wakes on the timer or a touch
   void shutdown();
 
  private:

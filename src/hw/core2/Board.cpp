@@ -67,7 +67,7 @@ void screenOff() {
   M5.Display.sleep();
 }
 
-void sleepFor(uint32_t seconds) {
+void sleepFor(uint32_t seconds, int /*tapMg*/) {
   // AXP192 rails keep their state through ESP32 deep sleep: release the speaker amp and the motor first.
   M5.Speaker.end();
   M5.Power.setVibration(0);

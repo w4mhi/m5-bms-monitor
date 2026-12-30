@@ -305,7 +305,7 @@ void App::enterSleep(int64_t secs) {
   wifi_.off();
   Serial.printf("sleeping %lld s\n", static_cast<long long>(secs));
   Serial.flush();
-  power_.sleepFor(static_cast<uint32_t>(secs));
+  power_.sleepFor(static_cast<uint32_t>(secs), settings_.on_battery.tap_mg);
 }
 
 void App::startSetup(websetup::Mode mode) {

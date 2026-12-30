@@ -61,7 +61,7 @@ void PowerManager::update(const Settings& s) {
   screen_ = want;
 }
 
-void PowerManager::sleepFor(uint32_t seconds) { board::sleepFor(seconds); }
+void PowerManager::sleepFor(uint32_t seconds, int tapMg) { board::sleepFor(seconds, tapMg); }
 
 void PowerManager::shutdown() { M5.Power.powerOff(); }
 

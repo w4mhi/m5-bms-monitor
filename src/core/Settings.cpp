@@ -105,6 +105,7 @@ Settings Settings::fromIni(const Ini& ini) {
   o.dim_after_s = clampi(toInt(ini.get("on_battery", "dim_after_s"), o.dim_after_s), 0, 86400);
   o.sleep_after_s = clampi(toInt(ini.get("on_battery", "sleep_after_s"), o.sleep_after_s), 30, 86400);
   o.read_min = clampi(toInt(ini.get("on_battery", "read_min"), o.read_min), 1, 60);
+  o.tap_mg = clampi(toInt(ini.get("on_battery", "tap_mg"), o.tap_mg), 20, 1000);
   o.wake_dim = lower(ini.get("on_battery", "wake_screen", "dim")) != "off";
 
   const std::string theme = lower(ini.get("display", "theme"));
@@ -167,6 +168,7 @@ void Settings::toIni(Ini& ini) const {
   ini.set("on_battery", "dim_after_s", std::to_string(on_battery.dim_after_s));
   ini.set("on_battery", "sleep_after_s", std::to_string(on_battery.sleep_after_s));
   ini.set("on_battery", "read_min", std::to_string(on_battery.read_min));
+  ini.set("on_battery", "tap_mg", std::to_string(on_battery.tap_mg));
   ini.set("on_battery", "wake_screen", on_battery.wake_dim ? "dim" : "off");
 
   ini.set("alerts", "soc_low_pct", std::to_string(alerts.soc_low_pct));
@@ -213,11 +215,16 @@ void Settings::stepPower(PowerItem item, int dir) {
   static const std::vector<int> kDim = {15, 30, 60, 120, 300, 600, 0};  // 0 = never, after the longest
   static const std::vector<int> kSleep = {30, 60, 120, 180, 300, 600, 1800};
   static const std::vector<int> kRead = {1, 2, 5, 10, 15, 30, 60};
+  static const std::vector<int> kTap = {20, 30, 40, 50, 60, 75, 100, 120, 150, 200, 300, 500};
   const bool dim = item == PowerItem::DimUsb || item == PowerItem::DimBattery;
-  const std::vector<int>& steps = dim ? kDim : item == PowerItem::SleepBattery ? kSleep : kRead;
+  const std::vector<int>& steps = dim                                  ? kDim
+                                  : item == PowerItem::SleepBattery ? kSleep
+                                  : item == PowerItem::TapStrength  ? kTap
+                                                                    : kRead;
   int& v = item == PowerItem::DimUsb         ? display.dim_after_s
            : item == PowerItem::DimBattery   ? on_battery.dim_after_s
            : item == PowerItem::SleepBattery ? on_battery.sleep_after_s
+           : item == PowerItem::TapStrength  ? on_battery.tap_mg
                                              : on_battery.read_min;
   const auto rank = [dim](int x) { return dim && x == 0 ? 1000000 : x; };
   const int now = rank(v);

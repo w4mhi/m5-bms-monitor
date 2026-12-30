@@ -17,7 +17,7 @@ bool TapSense::feed(float xMg, float yMg, float zMg) {
     return false;
   }
   peak_ = std::max(peak_, static_cast<int>(change));
-  return change >= kTapMg;
+  return change >= tapMg_;
 }
 
 }  // namespace bms
