@@ -206,6 +206,8 @@ void WideUi::drawSettings(const Model& m) {
     stepper(lx, 1, "Sleep after", durationLabel(o.sleep_after_s), PowerItem::SleepBattery);
     stepper(lx, 2, "Read every", durationLabel(o.read_min * 60), PowerItem::ReadBattery);
     row(lx, y0 + 3 * kPitch, w, "Wake to read", o.wake_dim ? "DIMMED" : "DARK", Action::ToggleWakeScreen, Action::ToggleWakeScreen);
+    stepper(lx, 4, "Tap to wake", fmt("%d mg", o.tap_mg), PowerItem::TapStrength);
+    text(small(), "Higher needs a firmer tap", lx, y0 + 5 * kPitch + 10, skin_->label);
     text(tag(), "ON USB", rx, kTop + 26, skin_->label);
     stepper(rx, 0, "Dim after", durationLabel(s.display.dim_after_s), PowerItem::DimUsb);
     row(rx, y0 + kPitch, w, "Read every", fmt("%d min", s.interval_min), Action::IntervalDown, Action::IntervalUp);

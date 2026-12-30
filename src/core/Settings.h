@@ -59,11 +59,12 @@ struct OnBatterySettings {
   int dim_after_s = 60;     // 0 = never
   int sleep_after_s = 180;
   int read_min = 10;        // minutes between readings
+  int tap_mg = 75;          // the jolt that wakes a sleeping Tab5: higher = a firmer tap
   bool wake_dim = true;     // the screen while it wakes to read: dimmed, or off
 };
 
 // The steppers of the power settings; Action::PowerDown and PowerUp carry one as their argument.
-enum class PowerItem : uint8_t { DimUsb, DimBattery, SleepBattery, ReadBattery };
+enum class PowerItem : uint8_t { DimUsb, DimBattery, SleepBattery, ReadBattery, TapStrength };
 
 enum class WifiAddResult { Added, Updated, Full };
 

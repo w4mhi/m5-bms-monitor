@@ -175,7 +175,7 @@ void screenOff() { M5.Display.setBrightness(0); }
 // A tap cannot wake the chip by itself: the touch scans only while the P4 sends a picture, and the accelerometer's
 // interrupt does not reach the P4. So the accelerometer records on its own, and the P4 wakes twice a second for about
 // 7 ms to look for a tap in it. Ended by a restart: to the app it is the same as the Core2's deep sleep.
-void sleepFor(uint32_t seconds) {
+void sleepFor(uint32_t seconds, int tapMg) {
   const int64_t end = esp_timer_get_time() + seconds * 1000000LL;
   // The C6 is switched off below. Its driver restarts the P4 when the C6 vanishes, so end the link first. (Not
   // BLEDevice::deinit: that deletes the last BLE client, which pollBattery has already deleted.)
@@ -195,7 +195,7 @@ void sleepFor(uint32_t seconds) {
   g_note.causes = kTimerCause;
   g_note.fresh = 1;  // set now: a freeze that ends in the watchdog's reset then passes for a timer wake
   startWatchdog();
-  TapSense tap;
+  TapSense tap(tapMg);
   bool tapped = false;
   int ma = 0;
   while (!tapped) {

@@ -39,7 +39,7 @@ with the same names as the Core2's: it keeps its own tools in `~/.platformio-tab
     in a row (about 3 s) means battery; charging, resting, or a computer on the USB port means USB.
   - Touch does not work while it sleeps: the panel scans for touches only while it gets a picture. The accelerometer
     wakes it instead. It keeps recording, and twice a second the ESP32-P4 wakes for about 7 ms to look for a tap
-    (a jolt of 40 mg, `kTapMg` in `src/core/TapSense.h`). Any knock or picking it up wakes it too. The ESP32-C6 and the
+    (a jolt of 75 mg or more; raise `[on_battery] tap_mg`, "Tap to wake" on the POWER page, if knocks wake it). Any knock or picking it up wakes it too. The ESP32-C6 and the
     display are off meanwhile, and waking is a restart. `power` on the console counts the sleeps and wakes and shows
     the largest jolt and the current of the last sleep.
 - **Dimming:** the backlight alone hardly gets darker, so a dimmed screen also shows darker colours
@@ -338,6 +338,7 @@ dim_after_s = 60
 sleep_after_s = 180
 read_min = 10
 wake_screen = dim
+tap_mg = 75
 
 [alerts]
 soc_low_pct = 20
@@ -382,6 +383,7 @@ addr_type = 0
 | `on_battery` | `dim_after_s` | 60 | 0-86400; 0 = never dim |
 | `on_battery` | `sleep_after_s` | 180 | 30-86400 |
 | `on_battery` | `read_min` | 10 | minutes between readings on battery, 1-60 |
+| `on_battery` | `tap_mg` | 75 | Tab5 only: the jolt that wakes it, 20-1000 mg; higher needs a firmer tap |
 | `on_battery` | `wake_screen` | `dim` | the screen while it wakes to read: `dim` or `off` |
 | `alerts` | `soc_low_pct` | 20 | 0-100 |
 | `alerts` | `cell_low_v` | 3.00 | 2.0-4.5 |
