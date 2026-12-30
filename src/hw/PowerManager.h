@@ -1,10 +1,9 @@
 #pragma once
 #include <cstdint>
 #include "core/Settings.h"
+#include "hw/Board.h"
 
 namespace bms {
-
-enum class WakeReason { ColdBoot, Timer, Touch };
 
 class PowerManager {
  public:

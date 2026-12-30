@@ -2,7 +2,7 @@
 
 Firmware for the M5Stack Core2 and Tab5 that reads Eco-Worthy LiFePO4 batteries over Bluetooth,
 shows them on the touchscreen, logs every reading to the SD card, and publishes to
-Home Assistant over MQTT. The Tab5 version runs on USB power for now (see [Tab5](#tab5)).
+Home Assistant over MQTT. Both run on USB or on their own battery (see [Power](#power)).
 
 | Tab5, Nixie | Core2, Meter |
 | --- | --- |
@@ -33,7 +33,17 @@ with the same names as the Core2's: it keeps its own tools in `~/.platformio-tab
 
 - **Screen:** its own 1280x720 screens in the HUD, Neon, Meter, Nixie and Matrix themes (`src/ui/wide/`).
   They are worked by touch: the tab bar at the bottom replaces the Core2's buttons. Once a second only the header, the blinking marks and the charging cells are redrawn.
-- **Power:** treated as always on USB. It does not sleep, show its own battery level or shut down on low battery yet.
+- **Power:** on its NP-F550 battery it follows the same rules as the Core2 (see [Power](#power)). The header shows
+  `USB` or `BATTERY` with the level. Two things work differently inside (`src/hw/tab5/Board.cpp`):
+  - The board cannot measure the USB voltage, so the battery's current tells: a drain of 50 mA or more in 3 readings
+    in a row (about 3 s) means battery; charging, resting, or a computer on the USB port means USB.
+  - Touch does not work while it sleeps: the panel scans for touches only while it gets a picture. The accelerometer
+    wakes it instead. It keeps recording, and twice a second the ESP32-P4 wakes for about 7 ms to look for a tap
+    (a jolt of 40 mg, `kTapMg` in `src/core/TapSense.h`). Any knock or picking it up wakes it too. The ESP32-C6 and the
+    display are off meanwhile, and waking is a restart. `power` on the console counts the sleeps and wakes and shows
+    the largest jolt and the current of the last sleep.
+- **Dimming:** the backlight alone hardly gets darker, so a dimmed screen also shows darker colours
+  (`WideUi::setDimmed`, `setBacklight` in `src/hw/tab5/Board.cpp`).
 - **Bluetooth and WiFi** run on the Tab5's ESP32-C6. Its firmware should be ESP-Hosted 2.13.1: `experiments/tab5-ble`
   shows the version (`info`) and can update it (`c6update`; the steps are in its `src/main.cpp`).
 - **Connects to a weak battery** sometimes fail and are retried, for up to about 15 s per try of a poll. The console
@@ -414,26 +424,28 @@ A change made with the card in is written to both places at once and does not cr
   first touch on a dimmed screen only brightens it. With `dim_after_s = 0` the screen never dims, so nothing returns
   by itself. The old `off_after_s` setting is retired: a leftover
   `off_after_s` line is dropped from `config.ini` on the next save.
-- **On the internal battery:** the device deep-sleeps after 30 s without a touch. It wakes on
-  the timer for the next reading, or on a tap. A timer wake keeps the screen dark, reads,
+- **On the internal battery:** the screen dims after 30 s without a touch (sooner if `dim_after_s` is shorter, never if it is 0)
+  and the device sleeps after 60 s. It wakes on
+  the timer for the next reading, or on a tap (Core2: a touch on the screen; Tab5: a tap or knock anywhere). A timer wake keeps the screen dark, reads,
   logs, publishes if allowed, and goes back to sleep right after the poll; a tap or a new
-  alert lights the screen and the 30 s rule applies. It stays awake if a reading is less
+  alert lights the screen and the 60 s rule applies. It stays awake if a reading is less
   than 5 s away or a setup page is open.
 - **Setup page:** while it is open (on your WiFi or as the hotspot), the setup screen replaces
   the screen's content; only CLOSE (middle button) acts.
 - **USB detection:** on the Core2 v1 (AXP192) USB is the AXP192 ACIN input above 4 V. VBUS
   reads about 5 V even on battery, because the board's boost converter drives it
   (`src/hw/PowerManager.cpp`). Other PMICs use VBUS above 4 V (not verified on battery).
-- **Plugging USB in does not wake a sleeping device.** The Core2 routes only the touch
+- **Plugging USB in does not wake a sleeping device.** On the Core2, the board routes only the touch
   interrupt (GPIO39) and the RTC interrupt to the ESP32. It wakes at the next scheduled
   reading or on a tap, then stays awake on USB.
-- **Plugging in or unplugging** restarts the 30 s idle countdown.
+- **Plugging in or unplugging** restarts the idle countdown.
 - **Network on battery:** WiFi and MQTT run only when `[mqtt] enabled = true` and
   `on_battery = true` (`App::netAllowed()`). On USB they always run. Otherwise the clock
   runs from the RTC and the device does not publish.
+- **Switching on** gives a short beep, unless sound is muted. Waking from sleep is silent.
 - **Low battery:** on battery, 3 consecutive readings below 10 % (counted across wakes; within
   one awake session at least 10 s apart; USB or a reading of 10 % or more resets the count)
-  show "Battery low - plug me in" for 5 s, save pending settings and power off. Start it again with the power button.
+  show a draining battery with "Battery low - Plug me in" for 7 s, save pending settings and power off. Start it again with the power button.
 
 ## Alerts
 
@@ -494,7 +506,8 @@ Device id `<device>` is the last three bytes of the ESP32 MAC in hex (6 characte
 | `buzz` | sound the alert (ignores mute) |
 | `touch` | the touch feedback once: a buzz or a click (ignores the setting) |
 | `power` | raw power readings: PMIC type, USB, VBUS, battery, AXP192 ACIN/VBUS (debug) |
-| `power sim <0-100\|off>` | only the low-battery rule sees "on battery at N %" (debug): on USB too, so it shows "Battery low - plug me in" and powers off after ~20 s; the device never deep-sleeps on real USB, and dimming, status bar and MQTT keep the real values. Not saved, not kept over deep sleep or reboot; `off` ends it and resets the count |
+| `power sim <0-100\|off>` | only the low-battery rule sees "on battery at N %" (debug): on USB too, so it shows the low-battery screen after ~20 s and then powers off; the device never deep-sleeps on real USB, and dimming, status bar and MQTT keep the real values. Not saved, not kept over deep sleep or reboot; `off` ends it and resets the count |
+| `power screen` | shows the low-battery screen for 7 s, then restarts (debug) |
 | `sleep <s>` | deep sleep for 1-86400 s through the battery sleep path (debug) |
 | `reboot` | save pending settings and restart |
 | `demo <0-4\|off>` | show 0-4 fake batteries for screenshots (`demo 0`: none, the `NO BATTERIES PAIRED` screen); no polling, so nothing is logged or published, and Pair, Remove and Network are blocked (debug). `demo off` also ends `demo banner` and `demo pulse` |

@@ -10,6 +10,7 @@
 #include "core/CsvFormat.h"
 #include "core/DemoData.h"
 #include "core/LowBattery.h"
+#include "core/PowerSense.h"
 #include "core/ViewMath.h"
 #include "hw/BmsClient.h"
 #include "hw/Board.h"
@@ -18,6 +19,7 @@
 #include "hw/Notifier.h"
 #include "hw/Screenshot.h"
 #include "hw/TimeSync.h"
+#include "ui/LowBatteryScreen.h"
 #include "ui/NeonFonts.h"
 
 namespace bms {
@@ -26,7 +28,6 @@ namespace {
 // Change this constant whenever the layout of Retained or BatteryState changes (the static_asserts below trip on a size or field-offset change).
 constexpr uint32_t kMagic = 0xB35A0002;
 constexpr uint32_t kSettingsDebounceMs = 2000;
-constexpr uint32_t kIdleBeforeSleepMs = 30000;
 
 struct RetainedBattery {
   char mac[18];
@@ -74,6 +75,7 @@ void App::setup() {
   // Cold boot only (power-on, reset, flashing): the startup screen until setup is done. Timer and touch wakes skip it.
   const bool coldBoot = wake == WakeReason::ColdBoot;
   if (coldBoot) {
+    M5.Speaker.begin();  // now, for the beep below: the Tab5's sound chip swallows what is played while it starts
     showSplash("Starting");
     power_.update(DisplaySettings{});  // light the screen with the default brightness until the settings are read
     splashShownMs_ = millis();
@@ -82,6 +84,7 @@ void App::setup() {
   store_.begin();
   settings_ = store_.load();
   if (coldBoot) power_.update(settings_.display);  // the saved brightness
+  if (coldBoot && !settings_.mute) M5.Speaker.tone(2000, 200);  // switched on; waking from sleep stays silent
   timesync::beginFromRtc(settings_.timezone);
   mqtt_.setDeviceId(makeDeviceId());
   if (coldBoot) showSplash("Starting Bluetooth");
@@ -142,6 +145,7 @@ void App::loop() {
   // Dimming (or going dark) ends the visit: save pending settings and return to the overview, closing menus and
   // cancelling a half-finished REMOVE. On USB the screen only dims, so this is the idle path back to the overview.
   const bool screenFull = power_.screenFull();
+  if (screenOn) ui_.setDimmed(!screenFull);
   if (screenWasFull_ && !screenFull) {
     if (settingsDirty_) flushSettings();
     goOverview();
@@ -266,19 +270,14 @@ void App::checkPower() {
   const bool powerOff = lowBat_.step(!simulated && realUsb, simulated ? *lowBatSim_ : power_.batteryPct(), millis());
   if (powerOff) {
     M5.Display.wakeup();
-    M5.Display.setBrightness(128);
-    M5.Display.fillScreen(TFT_BLACK);
-    M5.Display.setFont(&fonts::FreeSansBold12pt7b);
-    M5.Display.setTextColor(TFT_RED);
-    M5.Display.setTextDatum(middle_center);
-    M5.Display.drawString("Battery low - plug me in", M5.Display.width() / 2, M5.Display.height() / 2);
-    delay(5000);
+    board::setBacklight(80, false);
+    ui::showLowBattery(M5.Display, 7000);
     if (settingsDirty_) flushSettings();
     power_.shutdown();
   }
   if (realUsb) return;  // stays awake on real USB, whatever the simulation says
   if (portal_.active()) return;
-  if (!power_.darkWake() && power_.idleMs() < kIdleBeforeSleepMs) return;  // a dark timer wake sleeps as soon as its poll is done
+  if (!power_.darkWake() && power_.idleMs() < kBatterySleepS * 1000UL) return;  // a dark timer wake sleeps as soon as its poll is done
   const int64_t secs = nextPollEpoch_ - static_cast<int64_t>(time(nullptr));
   if (secs < 5) return;  // a poll is due; stay awake for it
   enterSleep(secs);
@@ -462,9 +461,9 @@ void App::registerCommands() {
     Serial.printf("ui %s %s\n", w.c_str(), v.c_str());
   });
   console::add("status", "status      - settings and last readings", [this](const console::Args&) {
-    Serial.printf("wake %d  fw %s  sd %s  wifi %s  mqtt %s  usb %d  battery %d%%  next poll in %lld s\n", static_cast<int>(wake_), FW_VERSION,
+    Serial.printf("wake %d  fw %s  sd %s  wifi %s  mqtt %s  usb %d  battery %d%%  mute %d  next poll in %lld s\n", static_cast<int>(wake_), FW_VERSION,
                   store_.sdMounted() ? "ok" : "missing", wifi_.connected() ? wifi_.ip().c_str() : "off",
-                  mqtt_.connected() ? "connected" : "off", power_.onUsb(), power_.batteryPct(),
+                  mqtt_.connected() ? "connected" : "off", power_.onUsb(), power_.batteryPct(), settings_.mute,
                   static_cast<long long>(nextPollEpoch_ - static_cast<int64_t>(time(nullptr))));
     Serial.printf("  heap free %u  min free %u  largest internal block %u\n", static_cast<unsigned>(ESP.getFreeHeap()),
                   static_cast<unsigned>(ESP.getMinFreeHeap()),
@@ -538,7 +537,13 @@ void App::registerCommands() {
     startSetup(websetup::Mode::Home);
   });
   console::add("buzz", "buzz        - test the alert", [](const console::Args&) { notifyAlert(false); });
-  console::add("power", "power       - raw power readings; power sim <0-100|off> fakes the low-battery input (debug)", [this](const console::Args& a) {
+  console::add("power", "power       - raw power readings; power sim <0-100|off> fakes the low-battery input, power screen shows its warning and restarts (debug)", [this](const console::Args& a) {
+    if (a.size() > 1 && a[1] == "screen") {
+      if (settingsDirty_) flushSettings();
+      board::setBacklight(80, false);
+      ui::showLowBattery(M5.Display, 7000);
+      ESP.restart();
+    }
     if (a.size() > 1 && a[1] == "sim") {
       if (a.size() == 3 && a[2] == "off") {
         lowBatSim_.reset();

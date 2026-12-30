@@ -35,6 +35,8 @@ void WideUi::begin() {
 void WideUi::push(int ax, int ay, int aw, int ah) {
   if (!canvas_) return;
   constexpr int kTileW = 80, kTileH = 40;
+  constexpr int kDarken = 170;  // of 255: a third of each colour is left
+  if (dimmed_) dimBuf_.resize(static_cast<size_t>(kW) * kTileH);
   const auto* now = static_cast<const uint16_t*>(canvas_->getBuffer());
   auto& d = M5.Display;
   if (!shownValid_) ax = ay = 0, aw = kW, ah = kH;
@@ -52,7 +54,15 @@ void WideUi::push(int ax, int ay, int aw, int ah) {
       if (changed && from < 0) from = x;
       if (changed || from < 0) continue;
       d.setClipRect(from, y, x - from, kTileH);
-      canvas_->pushSprite(0, 0);
+      if (dimmed_) {
+        const int w = x - from;
+        for (int r = 0; r < kTileH; r++)
+          for (int c = 0; c < w; c++)
+            dimBuf_[r * w + c] = __builtin_bswap16(blend565(__builtin_bswap16(now[static_cast<size_t>(y + r) * kW + from + c]), 0, kDarken));
+        d.pushImage(from, y, w, kTileH, reinterpret_cast<const lgfx::swap565_t*>(dimBuf_.data()));
+      } else {
+        canvas_->pushSprite(0, 0);
+      }
       for (int r = 0; r < kTileH; r++) {
         const size_t at = static_cast<size_t>(y + r) * kW + from;
         std::memcpy(&shown_[at], now + at, (x - from) * 2);
@@ -63,6 +73,14 @@ void WideUi::push(int ax, int ay, int aw, int ah) {
   d.clearClipRect();
   d.endWrite();
   shownValid_ = true;
+}
+
+void WideUi::setDimmed(bool dimmed) {
+  if (dimmed == dimmed_) return;
+  dimmed_ = dimmed;
+  if (!shownValid_) return;  // nothing on the panel yet
+  shownValid_ = false;
+  push();
 }
 
 void WideUi::render(const Model& m) {
