@@ -426,7 +426,7 @@ A change made with the card in is written to both places at once and does not cr
   `off_after_s` line is dropped from `config.ini` on the next save.
 - **On the internal battery:** the screen dims after 30 s without a touch (sooner if `dim_after_s` is shorter, never if it is 0)
   and the device sleeps after 60 s. It wakes on
-  the timer for the next reading, or on a tap. A timer wake keeps the screen dark, reads,
+  the timer for the next reading, or on a tap (Core2: a touch on the screen; Tab5: a tap or knock anywhere). A timer wake keeps the screen dark, reads,
   logs, publishes if allowed, and goes back to sleep right after the poll; a tap or a new
   alert lights the screen and the 60 s rule applies. It stays awake if a reading is less
   than 5 s away or a setup page is open.
@@ -506,7 +506,8 @@ Device id `<device>` is the last three bytes of the ESP32 MAC in hex (6 characte
 | `buzz` | sound the alert (ignores mute) |
 | `touch` | the touch feedback once: a buzz or a click (ignores the setting) |
 | `power` | raw power readings: PMIC type, USB, VBUS, battery, AXP192 ACIN/VBUS (debug) |
-| `power sim <0-100\|off>` | only the low-battery rule sees "on battery at N %" (debug): on USB too, so it shows "Battery low - plug me in" and powers off after ~20 s; the device never deep-sleeps on real USB, and dimming, status bar and MQTT keep the real values. Not saved, not kept over deep sleep or reboot; `off` ends it and resets the count |
+| `power sim <0-100\|off>` | only the low-battery rule sees "on battery at N %" (debug): on USB too, so it shows the low-battery screen after ~20 s and then powers off; the device never deep-sleeps on real USB, and dimming, status bar and MQTT keep the real values. Not saved, not kept over deep sleep or reboot; `off` ends it and resets the count |
+| `power screen` | shows the low-battery screen for 7 s, then restarts (debug) |
 | `sleep <s>` | deep sleep for 1-86400 s through the battery sleep path (debug) |
 | `reboot` | save pending settings and restart |
 | `demo <0-4\|off>` | show 0-4 fake batteries for screenshots (`demo 0`: none, the `NO BATTERIES PAIRED` screen); no polling, so nothing is logged or published, and Pair, Remove and Network are blocked (debug). `demo off` also ends `demo banner` and `demo pulse` |
