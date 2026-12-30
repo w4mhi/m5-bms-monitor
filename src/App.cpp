@@ -19,6 +19,7 @@
 #include "hw/Notifier.h"
 #include "hw/Screenshot.h"
 #include "hw/TimeSync.h"
+#include "ui/LowBatteryScreen.h"
 #include "ui/NeonFonts.h"
 
 namespace bms {
@@ -82,6 +83,7 @@ void App::setup() {
   store_.begin();
   settings_ = store_.load();
   if (coldBoot) power_.update(settings_.display);  // the saved brightness
+  if (coldBoot && !settings_.mute) M5.Speaker.tone(2000, 80);  // switched on; waking from sleep stays silent
   timesync::beginFromRtc(settings_.timezone);
   mqtt_.setDeviceId(makeDeviceId());
   if (coldBoot) showSplash("Starting Bluetooth");
@@ -267,13 +269,8 @@ void App::checkPower() {
   const bool powerOff = lowBat_.step(!simulated && realUsb, simulated ? *lowBatSim_ : power_.batteryPct(), millis());
   if (powerOff) {
     M5.Display.wakeup();
-    M5.Display.setBrightness(128);
-    M5.Display.fillScreen(TFT_BLACK);
-    M5.Display.setFont(&fonts::FreeSansBold12pt7b);
-    M5.Display.setTextColor(TFT_RED);
-    M5.Display.setTextDatum(middle_center);
-    M5.Display.drawString("Battery low - plug me in", M5.Display.width() / 2, M5.Display.height() / 2);
-    delay(5000);
+    board::setBacklight(80, false);
+    ui::showLowBattery(M5.Display, 7000);
     if (settingsDirty_) flushSettings();
     power_.shutdown();
   }
@@ -539,7 +536,13 @@ void App::registerCommands() {
     startSetup(websetup::Mode::Home);
   });
   console::add("buzz", "buzz        - test the alert", [](const console::Args&) { notifyAlert(false); });
-  console::add("power", "power       - raw power readings; power sim <0-100|off> fakes the low-battery input (debug)", [this](const console::Args& a) {
+  console::add("power", "power       - raw power readings; power sim <0-100|off> fakes the low-battery input, power screen shows its warning and restarts (debug)", [this](const console::Args& a) {
+    if (a.size() > 1 && a[1] == "screen") {
+      if (settingsDirty_) flushSettings();
+      board::setBacklight(80, false);
+      ui::showLowBattery(M5.Display, 7000);
+      ESP.restart();
+    }
     if (a.size() > 1 && a[1] == "sim") {
       if (a.size() == 3 && a[2] == "off") {
         lowBatSim_.reset();

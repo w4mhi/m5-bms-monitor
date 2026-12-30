@@ -442,9 +442,10 @@ A change made with the card in is written to both places at once and does not cr
 - **Network on battery:** WiFi and MQTT run only when `[mqtt] enabled = true` and
   `on_battery = true` (`App::netAllowed()`). On USB they always run. Otherwise the clock
   runs from the RTC and the device does not publish.
+- **Switching on** gives a short beep, unless sound is muted. Waking from sleep is silent.
 - **Low battery:** on battery, 3 consecutive readings below 10 % (counted across wakes; within
   one awake session at least 10 s apart; USB or a reading of 10 % or more resets the count)
-  show "Battery low - plug me in" for 5 s, save pending settings and power off. Start it again with the power button.
+  show a draining battery with "Battery low - Plug me in" for 7 s, save pending settings and power off. Start it again with the power button.
 
 ## Alerts
 
